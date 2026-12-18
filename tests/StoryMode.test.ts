@@ -76,6 +76,8 @@ describe("Story mode", () => {
       true,
     );
     expect(game.player("hero").isOnSameTeam(game.player("Reich"))).toBe(false);
+    // No team spawn areas: every side starts at its historical positions.
+    expect(game.teamSpawnArea("Blue")).toBeUndefined();
   });
 
   test("the last side standing wins", async () => {

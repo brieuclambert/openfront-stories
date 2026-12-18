@@ -1404,6 +1404,10 @@ export class GameImpl implements Game {
   }
 
   teamSpawnArea(team: Team): SpawnArea | undefined {
+    // Story mode: every side starts at its historical positions.
+    if (this._config.gameConfig().story !== undefined) {
+      return undefined;
+    }
     if (!this._teamGameSpawnAreas) {
       return undefined;
     }
