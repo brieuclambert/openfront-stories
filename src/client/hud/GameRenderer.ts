@@ -47,6 +47,7 @@ import { PlayerPanel } from "./layers/PlayerPanel";
 import { ReplayPanel } from "./layers/ReplayPanel";
 import { SettingsModal } from "./layers/SettingsModal";
 import { SpawnTimer } from "./layers/SpawnTimer";
+import { StoryPanel } from "./layers/StoryPanel";
 import { TutorialPanel } from "./layers/TutorialPanel";
 import { UnitDisplay } from "./layers/UnitDisplay";
 import { WinModal } from "./layers/WinModal";
@@ -325,6 +326,16 @@ export function createRenderer(
   tutorialPanel.userSettings = userSettings;
   tutorialPanel.uiState = uiState;
 
+  // Story mode's mission panel: made here rather than in index.html, and
+  // idle unless the game is a story mission.
+  let storyPanel = document.querySelector("story-panel") as StoryPanel | null;
+  if (!(storyPanel instanceof StoryPanel)) {
+    storyPanel = document.createElement("story-panel") as StoryPanel;
+    document.body.appendChild(storyPanel);
+  }
+  storyPanel.game = game;
+  storyPanel.eventBus = eventBus;
+
   const onboardingOverlay = document.querySelector(
     "onboarding-overlay",
   ) as OnboardingOverlay;
@@ -385,6 +396,7 @@ export function createRenderer(
     multiTabModal,
     inGamePromo,
     tutorialPanel,
+    storyPanel,
     onboardingOverlay,
     alertFrame,
     performanceOverlay,
@@ -412,6 +424,7 @@ export function createRenderer(
     multiTabModal,
     inGamePromo,
     tutorialPanel,
+    storyPanel,
     onboardingOverlay,
     alertFrame,
     performanceOverlay,

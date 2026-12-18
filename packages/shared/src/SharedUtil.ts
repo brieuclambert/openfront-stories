@@ -115,7 +115,8 @@ function withRecordedTeams(
   );
   let teams: (Team | undefined)[];
   try {
-    teams = humanTeams(
+    const story = config.story;
+    teams = story !== undefined ? humans.map(() => story.humanTeam) : humanTeams(
       humans,
       config.playerTeams ?? 0,
       nationCountForGame(config, manifestNations, humans.length),

@@ -65,6 +65,7 @@ import {
   scenarioPlayErrorKey,
 } from "./scenario/ScenarioPicker";
 import "./scenario/ScenarioPickerPanel";
+import type { StoryMission } from "./story/Campaigns";
 import type { ScenarioSelection } from "./scenario/ScenarioPickerPanel";
 import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
@@ -858,6 +859,65 @@ export class SinglePlayerModal extends BaseModal {
             disabledUnits: TUTORIAL_DISABLED_UNITS,
             startingGold: 750_000,
             tutorial: true,
+          },
+          lobbyCreatedAt: Date.now(),
+        },
+        source: "singleplayer",
+      };
+    });
+  }
+
+  /**
+   * Starts a story-mode mission (src/client/story): a singleplayer team game
+   * on the mission's map with its fixed cast of nations (GameConfig.story).
+   * The player plays under the name of the nation they replace.
+   */
+  public async startStory(mission: StoryMission): Promise<void> {
+    void prewarmCosmetics();
+    if (this.starting) return;
+    await this.launch(async ({ cosmetics }) => {
+      const gameID = generateSingleplayerGameID();
+      return {
+        gameID,
+        gameStartInfo: {
+          gameID,
+          players: [
+            {
+              clientID: generateID(),
+              username: mission.player.displayName,
+              clanTag: null,
+              cosmetics,
+            },
+          ],
+          config: {
+            gameMap: mission.map,
+            gameMapSize: GameMapSize.Normal,
+            gameType: GameType.Singleplayer,
+            gameMode: GameMode.Team,
+            playerTeams: 2,
+            difficulty: mission.difficulty,
+            bots: 0,
+            nations: "default",
+            infiniteGold: false,
+            donateGold: true,
+            donateTroops: true,
+            infiniteTroops: false,
+            instantBuild: false,
+            randomSpawn: false,
+            disabledUnits: mission.disabledUnits,
+            ...(mission.startingGold !== undefined
+              ? { startingGold: mission.startingGold }
+              : {}),
+            story: {
+              humanTeam: mission.humanTeam,
+              nations: mission.nations.map((n) => ({
+                name: n.name,
+                team: n.team,
+                ...(n.displayName !== undefined
+                  ? { displayName: n.displayName }
+                  : {}),
+              })),
+            },
           },
           lobbyCreatedAt: Date.now(),
         },

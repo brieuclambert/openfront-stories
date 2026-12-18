@@ -45,6 +45,7 @@ import {
   MotionPlanRecord,
   packMotionPlans,
 } from "@openfront/engine-lib/game/MotionPlans";
+import { storyTeamOf, storyTeamsList } from "@openfront/engine-lib/game/Story";
 import {
   assignTeams,
   resolveTeamsList,
@@ -220,6 +221,11 @@ export class GameImpl implements Game {
   }
 
   private populateTeams() {
+    const story = this._config.gameConfig().story;
+    if (story !== undefined) {
+      this.playerTeams = storyTeamsList(story);
+      return;
+    }
     const totalPlayers = this._humans.length + this._nations.length;
     this.playerTeams = resolveTeamsList(
       this._config.playerTeams(),
@@ -231,6 +237,16 @@ export class GameImpl implements Game {
     if (this.config().gameConfig().gameMode === GameMode.FFA) {
       this._humans.forEach((p) => this.addPlayer(p));
       this._nations.forEach((n) => this.addPlayer(n.playerInfo));
+      return;
+    }
+
+    // Story mode: the humans on the story's side, each nation on its own.
+    const story = this.config().gameConfig().story;
+    if (story !== undefined) {
+      this._humans.forEach((p) => this.addPlayer(p, story.humanTeam));
+      this._nations.forEach((n) =>
+        this.addPlayer(n.playerInfo, storyTeamOf(story, n.playerInfo.name)),
+      );
       return;
     }
 

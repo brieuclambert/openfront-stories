@@ -8,7 +8,7 @@ import {
   AdditionalNation,
   Nation as ManifestNation,
 } from "@openfront/engine-api/game/MapFiles";
-import { GameStartInfo } from "@openfront/engine-api/Schemas";
+import { GameStartInfo, StoryNation } from "@openfront/engine-api/Schemas";
 import { nationPickForGame } from "@openfront/engine-lib/game/NationCount";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 
@@ -44,6 +44,13 @@ export function createNationsForGame(
       ),
     );
 
+  // Story mode: exactly the story's nations, in its order, under their
+  // story names. One the manifest doesn't have is left out.
+  const story = gameStart.config.story;
+  if (story !== undefined) {
+    return storyNations(story.nations, manifestNations ?? [], toNation);
+  }
+
   // `?.`: a manifest can leave out `nations` (the plains test map does),
   // which only a game with nations disabled gets away with.
   const pick = nationPickForGame(
@@ -65,6 +72,27 @@ export function createNationsForGame(
         random,
       );
   }
+}
+
+/**
+ * The nations of a story game: each story nation the manifest has, renamed
+ * to its displayName when it has one. A manifest nation the story doesn't
+ * list doesn't play.
+ */
+export function storyNations(
+  story: StoryNation[],
+  manifestNations: ManifestNation[],
+  toNation: (n: ManifestNation) => Nation,
+): Nation[] {
+  const byName = new Map(manifestNations.map((n) => [n.name, n]));
+  const nations: Nation[] = [];
+  for (const s of story) {
+    const m = byName.get(s.name);
+    if (m === undefined) continue;
+    byName.delete(s.name);
+    nations.push(toNation({ ...m, name: s.displayName ?? m.name }));
+  }
+  return nations;
 }
 
 /**

@@ -164,6 +164,34 @@ export class WinCheckExecution implements Execution {
   checkWinnerTeam(): void {
     if (this.mg === null) throw new Error("Not initialized");
 
+    // Story mode: a side also wins by being the last one standing, humans
+    // and nations alike. The humans lose once they are all dead.
+    const story = this.mg.config().gameConfig().story;
+    if (story !== undefined) {
+      const sides = new Set<Team>();
+      let humansAlive = false;
+      for (const player of this.mg.players()) {
+        const team = player.team();
+        if (team === null || team === ColoredTeams.Bot) continue;
+        sides.add(team);
+        if (player.type() === PlayerType.Human) humansAlive = true;
+      }
+      if (sides.size === 1) {
+        const [winner] = sides;
+        this.mg.setWinner(winner, this.mg.stats().stats());
+        this.active = false;
+        return;
+      }
+      if (!humansAlive && sides.size > 0) {
+        const winner = [...sides].find((t) => t !== story.humanTeam);
+        if (winner !== undefined) {
+          this.mg.setWinner(winner, this.mg.stats().stats());
+          this.active = false;
+          return;
+        }
+      }
+    }
+
     if (isRankedTeamGame(matchRules(this.mg.config().gameConfig()))) {
       // players() only returns alive players, so a team drops out of this set
       // once every member is dead or disconnected.

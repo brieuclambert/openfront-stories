@@ -1,0 +1,99 @@
+import {
+  Cell,
+  GameMode,
+  Nation,
+  PlayerInfo,
+  PlayerType,
+} from "@openfront/engine-api/game/GameTypes";
+import type { Nation as ManifestNation } from "@openfront/engine-api/game/MapFiles";
+import { StoryConfig } from "@openfront/engine-api/Schemas";
+import { storyTeamOf, storyTeamsList } from "@openfront/engine-lib/game/Story";
+import { WinCheckExecution } from "@openfront/engine/execution/WinCheckExecution";
+import { storyNations } from "@openfront/engine/game/NationCreation";
+import { playerInfo, setup } from "./util/Setup";
+
+const story: StoryConfig = {
+  humanTeam: "Blue",
+  nations: [
+    { name: "England", displayName: "United Kingdom", team: "Blue" },
+    { name: "Germany", displayName: "Reich", team: "Red" },
+    { name: "Italy", team: "Red" },
+  ],
+};
+
+function nation(name: string): Nation {
+  return new Nation(
+    new Cell(10, 10),
+    new PlayerInfo(name, PlayerType.Nation, null, name),
+  );
+}
+
+describe("Story mode", () => {
+  test("teams list puts the humans' side first", () => {
+    expect(storyTeamsList(story)).toEqual(["Blue", "Red"]);
+  });
+
+  test("a nation's team is found by the name it plays under", () => {
+    expect(storyTeamOf(story, "United Kingdom")).toBe("Blue");
+    expect(storyTeamOf(story, "Reich")).toBe("Red");
+    expect(storyTeamOf(story, "Italy")).toBe("Red");
+    // Not in the story: never on the humans' side.
+    expect(storyTeamOf(story, "Spain")).toBe("Red");
+  });
+
+  test("only the story's nations play, renamed, in its order", () => {
+    const manifest: ManifestNation[] = [
+      { name: "Italy", coordinates: [1, 1], flag: "it" },
+      { name: "Spain", coordinates: [2, 2], flag: "es" },
+      { name: "Germany", coordinates: [3, 3], flag: "de" },
+      { name: "England", coordinates: [4, 4], flag: "gb-eng" },
+    ];
+    const nations = storyNations(story.nations, manifest, (n) =>
+      nation(n.name),
+    );
+    expect(nations.map((n) => n.playerInfo.name)).toEqual([
+      "United Kingdom",
+      "Reich",
+      "Italy",
+    ]);
+  });
+
+  test("humans and nations are put on their story sides", async () => {
+    const game = await setup(
+      "plains",
+      { gameMode: GameMode.Team, playerTeams: 2, story },
+      [playerInfo("hero", PlayerType.Human)],
+      undefined,
+      undefined,
+      true,
+      [nation("United Kingdom"), nation("Reich"), nation("Italy")],
+    );
+    expect(game.player("hero").team()).toBe("Blue");
+    expect(game.player("United Kingdom").team()).toBe("Blue");
+    expect(game.player("Reich").team()).toBe("Red");
+    expect(game.player("Italy").team()).toBe("Red");
+    expect(game.player("hero").isOnSameTeam(game.player("United Kingdom"))).toBe(
+      true,
+    );
+    expect(game.player("hero").isOnSameTeam(game.player("Reich"))).toBe(false);
+  });
+
+  test("the last side standing wins", async () => {
+    const game = await setup(
+      "plains",
+      { gameMode: GameMode.Team, playerTeams: 2, story },
+      [playerInfo("hero", PlayerType.Human)],
+      undefined,
+      undefined,
+      true,
+      [nation("Reich")],
+    );
+    const hero = game.player("hero");
+    hero.conquer(game.ref(5, 5));
+    const win = new WinCheckExecution();
+    win.init(game, 0);
+    win.tick(10);
+    // The Reich holds no land, so it is out: the humans' side has won.
+    expect(win.isActive()).toBe(false);
+  });
+});

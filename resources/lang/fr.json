@@ -3152,6 +3152,9 @@
     "tribes_purchase_heading": "Acheter un nom de tribu",
     "your_tribes_heading": "Vos noms de tribu"
   },
+  "story": {
+    "menu_button": "Mode Histoire"
+  },
   "streaming_now": {
     "live_count": "{count} en direct",
     "title": "En direct maintenant",

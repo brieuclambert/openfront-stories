@@ -256,6 +256,24 @@ export const ID = z.string().regex(GAME_ID_REGEX);
 // The advertised entry point is itself a member rather than an empty router:
 // a lobby nobody plays in would start, leave the Lobby phase, drop out of the
 // listing and be reaped, taking the entry point with it.
+// Story mode (campaign missions): which of the map's nations play, under
+// what name, and on which side. The humans all play on `humanTeam`. Set only
+// on singleplayer team games started from the campaign modal.
+export const StoryNationSchema = z.object({
+  // The nation's name in the map manifest.
+  name: z.string().max(64),
+  // The name it plays under (e.g. "Soviet Union" for Russia).
+  displayName: z.string().max(64).optional(),
+  team: z.string().max(32),
+});
+export type StoryNation = z.infer<typeof StoryNationSchema>;
+
+export const StoryConfigSchema = z.object({
+  nations: z.array(StoryNationSchema).max(400),
+  humanTeam: z.string().max(32),
+});
+export type StoryConfig = z.infer<typeof StoryConfigSchema>;
+
 export const PoolConfigSchema = z
   .object({
     id: z.string().min(1).max(64),
@@ -378,6 +396,8 @@ export const GameConfigSchema = z.compile(
     // Made by a matchmaking queue. Set on casual (unrated) 1v1/2v2 matches,
     // which have no rankedType but play by the ranked rules (MatchRules.ts).
     matchmade: z.boolean().optional(),
+    // Story mode: see StoryConfigSchema.
+    story: StoryConfigSchema.optional(),
   }),
 );
 

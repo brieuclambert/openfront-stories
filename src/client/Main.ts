@@ -147,6 +147,7 @@ import {
   startServerListPolling,
 } from "./ServerList";
 import type { SinglePlayerModal } from "./SinglePlayerModal";
+import type { StoryMission } from "./story/Campaigns";
 import {
   giftEndingDue,
   paidFactsOf,
@@ -858,6 +859,33 @@ class Client {
     document.addEventListener("start-solo-guide", () =>
       startSolo((m) => m.startSoloWithGuide()),
     );
+    // Story mode: the menu loads on demand; a mission starts through the
+    // solo modal, as the tutorial does.
+    document.addEventListener("open-story-mode", (e) => {
+      const missionId = (e as CustomEvent<string | undefined>).detail;
+      void import("./story/StoryModal").then((m) =>
+        m.openStoryMode(missionId),
+      );
+    });
+    // Back from a mission (StoryPanel's "Back to HQ" / "Retry"): reopen the
+    // menu, on the mission to retry if there is one.
+    try {
+      const reopen = sessionStorage.getItem("openfront.story.reopen");
+      if (reopen !== null) {
+        sessionStorage.removeItem("openfront.story.reopen");
+        document.dispatchEvent(
+          new CustomEvent("open-story-mode", {
+            detail: reopen === "menu" ? undefined : reopen,
+          }),
+        );
+      }
+    } catch {
+      // sessionStorage unavailable: nothing to reopen.
+    }
+    document.addEventListener("start-story", (e) => {
+      const mission = (e as CustomEvent<StoryMission>).detail;
+      startSolo((m) => m.startStory(mission));
+    });
 
     this.storeModal = document.getElementById("page-item-store") as StoreModal;
 

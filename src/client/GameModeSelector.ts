@@ -71,6 +71,9 @@ const DISABLED = "opacity-50 cursor-not-allowed pointer-events-none";
 const TUTORIAL_ACTION =
   "bg-cyber-yellow hover:bg-yellow-300 active:bg-cyber-yellow/80 text-gray-900 hover:scale-y-105 hover:scale-x-[1.01]";
 
+const STORY_ACTION =
+  "bg-[#6b4f2a] hover:bg-[#7d5d33] active:bg-[#5a4223] text-amber-100 hover:scale-y-105 hover:scale-x-[1.01]";
+
 /** The Tutorial card shows beside Solo until the player has played this many games. */
 const TUTORIAL_CARD_MAX_GAMES = 5;
 
@@ -721,6 +724,14 @@ export class GameModeSelector extends LitElement {
               PRIMARY_ACTION,
             )}
           </div>
+          <div class="flex-[2]">
+            ${this.renderSmallActionCard(
+              "story",
+              translateText("story.menu_button"),
+              this.openStoryMode,
+              STORY_ACTION,
+            )}
+          </div>
           ${
             getGamesPlayed() < TUTORIAL_CARD_MAX_GAMES
               ? html`<div class="flex-1">
@@ -911,6 +922,12 @@ export class GameModeSelector extends LitElement {
   }
 
   // Handled in Main, which also serves the help page's tutorial button.
+  private openStoryMode = () => {
+    if (this.inLobby) return;
+    if (!this.validateUsername()) return;
+    document.dispatchEvent(new CustomEvent("open-story-mode"));
+  };
+
   private startTutorial = () => {
     if (this.inLobby) return;
     if (!this.validateUsername()) return;
@@ -1024,7 +1041,13 @@ export class GameModeSelector extends LitElement {
   }
 
   private renderSmallActionCard(
-    action: "solo" | "tutorial" | "create-lobby" | "ranked" | "join-lobby",
+    action:
+      | "solo"
+      | "story"
+      | "tutorial"
+      | "create-lobby"
+      | "ranked"
+      | "join-lobby",
     title: string,
     onClick: () => void,
     bgClass: string = SECONDARY_ACTION,
