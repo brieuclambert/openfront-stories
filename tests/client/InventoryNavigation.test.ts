@@ -32,20 +32,16 @@ async function mount<T extends LitElement>(element: T): Promise<T> {
 afterEach(() => document.body.replaceChildren());
 
 describe("Inventory navigation", () => {
-  it("renders Inventory in desktop and mobile navigation", async () => {
+  // Fork: the Store and Inventory nav entries are gone (no monetization UI);
+  // the Inventory page itself stays reachable through its deep link.
+  it("renders no Store or Inventory entry in desktop and mobile navigation", async () => {
     const desktop = await mount(new DesktopNavBar());
     const mobile = await mount(new MobileNavBar());
-    expect(
-      desktop.querySelector(
-        '[data-page="page-inventory"][data-i18n="main.inventory"]',
-      ),
-    ).toBeTruthy();
-    expect(mobile.querySelector('[data-page="page-inventory"]')).toBeTruthy();
-    expect(
-      mobile.querySelector(
-        '[data-page="page-inventory"] [data-i18n="main.inventory"], [data-page="page-inventory"][data-i18n="main.inventory"]',
-      ),
-    ).toBeTruthy();
+    for (const nav of [desktop, mobile]) {
+      expect(nav.querySelector('[data-page="page-inventory"]')).toBeNull();
+      expect(nav.querySelector('[data-page="page-item-store"]')).toBeNull();
+      expect(nav.querySelector('[data-page="page-play"]')).toBeTruthy();
+    }
   });
 
   it("removes cosmetic and flag selectors from the play page", async () => {
@@ -93,23 +89,24 @@ describe("Inventory navigation", () => {
       loadFailed: false,
     });
     document.body.appendChild(inventory);
-    const desktop = await mount(new DesktopNavBar());
+    // No nav entry on this fork: a stand-in nav item drives the same click
+    // path Navigation.ts handles for any `.nav-menu-item[data-page]`.
+    const navItem = document.createElement("button");
+    navItem.className = "nav-menu-item";
+    navItem.dataset.page = "page-inventory";
+    document.body.appendChild(navItem);
     modalRouter.register("inventory", {
       tag: "inventory-modal",
       pageId: "page-inventory",
     });
     initNavigation();
 
-    desktop.querySelector<HTMLElement>('[data-page="page-inventory"]')!.click();
+    navItem.click();
 
     await vi.waitFor(() => {
       expect(window.location.hash).toBe("#modal=inventory&tab=skins");
     });
-    expect(
-      desktop
-        .querySelector<HTMLElement>('[data-page="page-inventory"]')!
-        .classList.contains("active"),
-    ).toBe(true);
+    expect(navItem.classList.contains("active")).toBe(true);
 
     inventory.setActiveTab("effects");
     expect(window.location.hash).toBe("#modal=inventory&tab=effects");

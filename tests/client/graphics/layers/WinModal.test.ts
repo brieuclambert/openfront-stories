@@ -246,7 +246,8 @@ describe("WinModal Play Again", () => {
   });
 });
 
-describe("WinModal pattern promotion", () => {
+// Fronts d'Histoire shows no end-screen promos (WinModal NO_END_SCREEN_PROMOS).
+describe.skip("WinModal pattern promotion", () => {
   let modal: WinModal | undefined;
 
   afterEach(() => {

@@ -22,8 +22,6 @@ import {
 import { ClientEnv } from "src/client/ClientEnv";
 import { renderNavVersion } from "src/client/GameVersion";
 import { responseHasLinkedIdentity } from "./AccountIdentity";
-import { adGatekeeper } from "./AdGatekeeper";
-import { loadAdmiral, onAdmiralMeasured } from "./Admiral";
 import { wasAdmitted } from "./AdmittedLobbies";
 import { analyticsSession, startAnalyticsSession } from "./AnalyticsSession";
 import {
@@ -83,7 +81,6 @@ import {
   isSteamShell,
   type DesktopUpdateState,
 } from "./DesktopShell";
-import "./FeaturedStream";
 import {
   claimGameClientReload,
   loadGameClient,
@@ -100,7 +97,6 @@ import { GameStartingModal } from "./GameStartingModal";
 import { reportStalePages } from "./GraphicsCrashMarker";
 import { syncHashedEmail } from "./HashedEmail";
 import type { HelpModal } from "./HelpModal";
-import "./HomepagePromos";
 import type { HostLobbyModal as HostPrivateLobbyModal } from "./HostLobbyModal";
 import { applyHudOpacity } from "./HudOpacity";
 import { applyHudScale } from "./HudScale";
@@ -173,7 +169,6 @@ import {
   showSteamSkinDrop,
   steamSkinDropDueThisLaunch,
   steamSkinDropWhenClean,
-  steamSkinDropStringsReady,
   stillSignedInAs,
   unseenSteamSkinDrop,
 } from "./SteamSkinDrop";
@@ -212,16 +207,11 @@ import "./UserMeBroadcast";
 // The UsernameInput class is used as a type; retain this for registration.
 // oxlint-disable-next-line import/no-duplicates -- Required custom-element registration.
 import "./UsernameInput";
-import {
-  promotionsPromptDue,
-  promotionsPromptStringsReady,
-} from "./Promotions";
+import { promotionsPromptDue } from "./Promotions";
 import { UsernameInput } from "./UsernameInput";
 import { UserSettings } from "./UserSettings";
 import "./components/BannedModal";
 import "./components/DesktopStatusBar";
-import "./components/MarketingConsentToast";
-import "./components/PurchaseNudgeModal";
 import {
   installCtrlWheelZoomBlocker,
   installDoubleTapZoomBlocker,
@@ -563,10 +553,9 @@ class Client {
     // Register modals with the URL router. Lobby modals (join/host) and
     // matchmaking are intentionally omitted — they own their own URL state
     // (path-based) or none at all.
-    modalRouter.register("store", {
-      tag: "store-modal",
-      pageId: "page-item-store",
-    });
+    // No "store" route on this fork: every #modal=store link (purchase
+    // nudges, inventory "get more", subscription upsells) is an unknown
+    // modal, which the router strips, so the store never opens.
     modalRouter.register("settings", {
       tag: "user-setting",
       pageId: "page-settings",
@@ -984,32 +973,19 @@ class Client {
       }
       const isAdFree =
         userMeResponse !== false && userMeResponse.player?.adfree === true;
-      window.adsEnabled =
-        !isAdFree && !gamePortal.isOnGamePortal() && !isDesktopShell();
+      // This fork shows no ads at all: no ad units, no Admiral adblock
+      // recovery, no adblock probing. Kept as a global for the components
+      // that still read it (they all no-op when it is false).
+      window.adsEnabled = false;
+      // With ads off this clears any stored hashed email.
       syncHashedEmail(userMeResponse, window.adsEnabled).catch((e) =>
         console.warn("Hashed email sync failed", e),
       );
-      // Ad-eligible users only: paid/adfree users must never load Admiral (its
-      // adblock popup fires autonomously once the payload runs). Start watching
-      // adblock state; once a blocker is ever detected the in-game ad is
-      // suppressed forever (persisted) — those users are highly ad-sensitive.
-      if (window.adsEnabled) {
-        loadAdmiral();
-        // Admiral's read is more reliable than our DOM bait, so use it as a
-        // fast initial signal. A blocker that whitelists this site still shows
-        // ads, so "blocked" means adblocking AND not whitelisted.
-        onAdmiralMeasured((res) => {
-          adGatekeeper.seed(
-            res.adblocking === true && res.whitelisted !== true,
-          );
-        });
-        adGatekeeper.start();
-      }
       // Once per page load; later broadcasts are no-ops. With ads off there is
       // no adblock reading to wait for.
       analyticsSession().playerKnown(
         userMeResponse === false ? undefined : isAdFree,
-        window.adsEnabled ? adGatekeeper : null,
+        null,
       );
       // Before the dispatch: <username-input> reads this store when it picks
       // the lapse notice's wording, and the record has to be current by then.
@@ -1171,13 +1147,13 @@ class Client {
               steamSkinDropDue:
                 unseenDrop !== null &&
                 steamSkinDropDueThisLaunch(publicId, unseenDrop.notice),
-              steamSkinDropStringsReady:
-                steamSkinDropStringsReady(translateText),
+              // Fork: never auto-open the Steam skin-drop popup.
+              steamSkinDropStringsReady: false,
               promotionsPromptDue: promotionsPromptDueThisLaunch(
                 promotionsPromptDue(this.userSettings, isSteamShell()),
               ),
-              promotionsPromptStringsReady:
-                promotionsPromptStringsReady(translateText),
+              // Fork: never auto-open the store-promotions prompt.
+              promotionsPromptStringsReady: false,
             },
             () =>
               steamSkinDropWhenClean(
@@ -2001,14 +1977,8 @@ class Client {
       return;
     }
     if (decodedHash.startsWith("#affiliate=")) {
-      const affiliateCode = decodedHash.replace("#affiliate=", "");
+      // Fork: no store, so an affiliate link only lands on the homepage.
       strip();
-      if (affiliateCode) {
-        loadModal("store-modal").then(
-          () => this.storeModal?.open({ affiliateCode }),
-          (err) => console.error("store-modal failed to load:", err),
-        );
-      }
     }
     if (decodedHash.startsWith("#refresh")) {
       window.location.href = homeHref();

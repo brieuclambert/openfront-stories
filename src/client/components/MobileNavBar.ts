@@ -1,8 +1,7 @@
-import { html, LitElement, TemplateResult } from "lit";
+import { html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import { featureSeen } from "../NewFeatures";
 import { brandTitle } from "./BrandTitle";
-import { NavNotificationsController } from "./NavNotificationsController";
 import { FeatureSeenController, newBadge } from "./NewBadge";
 
 const MOBILE_ITEM =
@@ -16,7 +15,6 @@ const MOBILE_ITEM =
 
 @customElement("mobile-nav-bar")
 export class MobileNavBar extends LitElement {
-  private _notifications = new NavNotificationsController(this);
   protected featureSeenController = new FeatureSeenController(this);
 
   createRenderRoot() {
@@ -58,13 +56,6 @@ export class MobileNavBar extends LitElement {
     });
   }
 
-  private _renderDot(color: string): TemplateResult {
-    return html`<span class="relative ml-2 shrink-0 -mt-2 w-2 h-2">
-      <span class="absolute inset-0 ${color} rounded-full animate-ping"></span>
-      <span class="absolute inset-0 ${color} rounded-full"></span>
-    </span>`;
-  }
-
   render() {
     window.currentPageId ??= "page-play";
     const currentPage = window.currentPageId;
@@ -101,32 +92,7 @@ export class MobileNavBar extends LitElement {
           data-page="page-play"
           data-i18n="main.play"
         ></button>
-        <div
-          class="no-game-portal nav-menu-item flex items-center w-full cursor-pointer"
-          data-page="page-item-store"
-          @click=${this._notifications.onStoreClick}
-        >
-          <button class="${MOBILE_ITEM}" data-i18n="main.store"></button>
-          ${
-            this._notifications.showStoreDot()
-              ? this._renderDot("bg-red-500")
-              : ""
-          }
-        </div>
-        <div class="flex items-center w-full">
-          <button
-            class="${MOBILE_ITEM} ${
-              currentPage === "page-inventory" ? "active" : ""
-            }"
-            data-page="page-inventory"
-            data-i18n="main.inventory"
-          ></button>
-          ${
-            this._notifications.showInventoryDot()
-              ? this._renderDot("bg-red-500")
-              : ""
-          }
-        </div>
+        <!-- No Store / Inventory entries on this fork. -->
         <button
           class="${MOBILE_ITEM}"
           data-page="page-leaderboard"

@@ -102,6 +102,9 @@ import {
   pollGameXp,
 } from "../../ProgressionApi";
 import { promotionsHidden } from "../../Promotions";
+
+// The fork shows none of the official site's promos.
+const NO_END_SCREEN_PROMOS: boolean = true;
 import {
   applyGameXp,
   firstGameXp,
@@ -848,6 +851,8 @@ export class WinModal extends LitElement implements Controller {
     // Poki doesn't allow promoting other platforms (see SteamWishlist), and
     // an outbound Discord link is the same kind of thing.
     if (gamePortal.name() === "poki") return nothing;
+    // Fronts d'Histoire: no promos (Steam, Discord, skins) on the end screen.
+    if (NO_END_SCREEN_PROMOS) return nothing;
 
     switch (this.promo()) {
       case "steam":

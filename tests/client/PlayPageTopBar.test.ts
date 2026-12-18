@@ -16,8 +16,8 @@ vi.mock("@openfront/shared/AssetUrls", () => ({
   assetUrl: (path: string) => path,
 }));
 
-// Rendering play-page mounts its children too (steam-wishlist, cosmetic
-// background, …), and some reach for browser APIs jsdom doesn't ship.
+// Rendering play-page mounts its children too (cosmetic background, …),
+// and some reach for browser APIs jsdom doesn't ship.
 vi.stubGlobal(
   "ResizeObserver",
   class {
@@ -74,45 +74,22 @@ describe("play-page mobile top bar", () => {
     });
   });
 
-  describe("top strip layout", () => {
+  describe("fork: no promos on the play page", () => {
     beforeEach(mount);
 
-    it("marks the top strip as group/strip for descendant streaming-live overrides", () => {
+    it("renders the identity row without news, Jingle Jam, Streaming Now or XP boosters", () => {
       const strip = el.querySelector(".group\\/strip");
       expect(strip).not.toBeNull();
-      expect(strip?.className).toContain(
-        "lg:has-[.streaming-live]:grid-cols-[2fr_1fr]",
-      );
-
-      const streamingNow = strip!.querySelector("streaming-now");
-      expect(streamingNow).not.toBeNull();
-      expect(strip!.matches(":has(.streaming-live)")).toBe(false);
-
-      streamingNow!.classList.add("streaming-live");
-      expect(strip!.matches(":has(.streaming-live)")).toBe(true);
-      expect(
-        el.querySelector(
-          ":where(.group\\/strip):has(.streaming-live) username-input",
-        ),
-      ).not.toBeNull();
-    });
-  });
-
-  describe("the XP booster card", () => {
-    beforeEach(mount);
-
-    it("floats from the name row and has its stand-in after the game modes", () => {
-      const cards = Array.from(el.querySelectorAll("home-xp-booster"));
-      expect(cards.map((c) => c.getAttribute("variant") ?? "floating")).toEqual(
-        ["floating", "column"],
-      );
-      expect(
-        cards[0].previousElementSibling?.closest("username-input, div"),
-      ).not.toBeNull();
-      expect(cards[0].className).toContain("sm:fixed");
-      expect(cards[1].previousElementSibling?.tagName.toLowerCase()).toBe(
-        "game-mode-selector",
-      );
+      expect(strip!.querySelector("username-input")).not.toBeNull();
+      for (const tag of [
+        "news-box",
+        "jj-banner",
+        "streaming-now",
+        "home-xp-booster",
+        "steam-wishlist",
+      ]) {
+        expect(el.querySelector(tag)).toBeNull();
+      }
     });
   });
 });

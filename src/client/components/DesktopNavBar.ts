@@ -3,13 +3,11 @@ import { customElement } from "lit/decorators.js";
 import { featureSeen } from "../NewFeatures";
 import { brandTitle } from "./BrandTitle";
 import "./NavAccountMenu";
-import { NavNotificationsController } from "./NavNotificationsController";
 import { FeatureSeenController, newBadge } from "./NewBadge";
 import "./NavUtilityIcons";
 
 @customElement("desktop-nav-bar")
 export class DesktopNavBar extends LitElement {
-  private _notifications = new NavNotificationsController(this);
   protected featureSeenController = new FeatureSeenController(this);
 
   createRenderRoot() {
@@ -73,51 +71,7 @@ export class DesktopNavBar extends LitElement {
           data-page="page-play"
           data-i18n="main.play"
         ></button>
-        <!-- Desktop Navigation Menu Items -->
-        <div class="relative no-game-portal">
-          <button
-            class="nav-menu-item ${
-              currentPage === "page-item-store" ? "active" : ""
-            } text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
-            data-page="page-item-store"
-            data-i18n="main.store"
-            @click=${this._notifications.onStoreClick}
-          ></button>
-          ${
-            this._notifications.showStoreDot()
-              ? html`
-                  <span
-                    class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"
-                  ></span>
-                  <span
-                    class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"
-                  ></span>
-                `
-              : ""
-          }
-        </div>
-        <div class="relative">
-          <button
-            class="nav-menu-item ${
-              currentPage === "page-inventory" ? "active" : ""
-            } text-white/70 hover:text-malibu-blue font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue"
-            data-page="page-inventory"
-            data-i18n="main.inventory"
-          ></button>
-          ${
-            this._notifications.showInventoryDot()
-              ? html`
-                  <span
-                    data-nav-inventory-dot
-                    class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"
-                  ></span>
-                  <span
-                    class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"
-                  ></span>
-                `
-              : ""
-          }
-        </div>
+        <!-- Desktop Navigation Menu Items (no Store / Inventory on this fork) -->
         <button
           class="nav-menu-item text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
           data-page="page-leaderboard"

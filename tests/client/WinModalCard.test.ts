@@ -326,7 +326,8 @@ describe("WinModal card section", () => {
 // looks saved from the player panel this game, newest first, filtered against
 // what the viewer owns now. It takes the slot from Steam, Discord, tutorial
 // and skins; without a look the promo is as today.
-describe("WinModal Get the look block", () => {
+// Fronts d'Histoire shows no end-screen promos (WinModal NO_END_SCREEN_PROMOS).
+describe.skip("WinModal Get the look block", () => {
   const bg = (name: string) => ({
     type: "cardBackground",
     item: { name, rarity: "epic", product: null },
@@ -657,7 +658,7 @@ describe("WinModal Get the look block", () => {
 
 // Buying from the block: balances and ownership refresh in place from the
 // /users/@me broadcast; an item bought here reads Owned ✓ where it was bought.
-describe("WinModal Get the look buying", () => {
+describe.skip("WinModal Get the look buying", () => {
   const bg = (name: string) => ({
     type: "cardBackground",
     item: { name, rarity: "epic", product: null },
