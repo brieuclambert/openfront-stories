@@ -139,17 +139,29 @@ export class Footer extends LitElement {
               class="hover:text-white transition-colors"
             ></a>
           </div>
-        </div>
-
-        <!-- Phones keep the full store widget on the play page instead; there
-             is no room for it here. -->
-        <div
-          class="hidden lg:flex lg:col-start-3 lg:items-center lg:justify-end lg:pt-2 lg:pr-20"
-        >
-          <steam-wishlist-button
-            campaign="home_desktop"
-            class="min-w-0 flex-1 max-w-[544px]"
-          ></steam-wishlist-button>
+          <!-- AGPL-3.0 attribution: this fork is a modified OpenFront, and its
+               own source is offered alongside. -->
+          <div
+            data-fork-attribution
+            class="text-xs mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 text-center"
+          >
+            <span>Fronts d'Histoire, mod non officiel basé sur</span>
+            <a
+              href="https://github.com/openfrontio/OpenFrontIO"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline hover:text-white transition-colors"
+              >OpenFront.io (AGPL-3.0)</a
+            >
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/brieuclambert/openfront-stories"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline hover:text-white transition-colors"
+              >Code source du mod</a
+            >
+          </div>
         </div>
 
         <!-- Single instance: translateText() resolves the active language via

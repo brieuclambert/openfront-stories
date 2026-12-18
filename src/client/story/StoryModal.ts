@@ -5,6 +5,7 @@
  * `start-story` with the mission, which Main hands to the solo modal.
  */
 
+import type { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import {
@@ -20,8 +21,10 @@ import {
   allMedals,
   BRANCHES,
   campaignDone,
+  DIFFICULTIES,
   isUnlocked,
   loadProgress,
+  officerUsername,
   PORTRAITS,
   rankFor,
   resetProgress,
@@ -54,6 +57,8 @@ export class StoryModeModal extends LitElement {
   @state() private draftName = "";
   @state() private draftPortrait = PORTRAITS[0];
   @state() private draftBranch: StoryBranch = "army";
+  /** The difficulty picked in the briefing; null = the mission's own. */
+  @state() private difficulty: Difficulty | null = null;
 
   createRenderRoot() {
     return this;
@@ -94,9 +99,14 @@ export class StoryModeModal extends LitElement {
   }
 
   private launch(mission: StoryMission) {
-    setActiveMission(mission.id);
+    const difficulty = this.difficulty ?? mission.difficulty;
+    setActiveMission(mission.id, difficulty);
+    const username =
+      officerUsername(this.progress) ?? mission.player.displayName;
     document.dispatchEvent(
-      new CustomEvent("start-story", { detail: mission }),
+      new CustomEvent("start-story", {
+        detail: { mission, difficulty, username },
+      }),
     );
     this.close();
   }
@@ -306,7 +316,10 @@ export class StoryModeModal extends LitElement {
                     : "border-gray-800 bg-black/20 opacity-50 cursor-not-allowed"
                 }"
                 ?disabled=${!unlocked}
-                @click=${() => (this.missionId = m.id)}
+                @click=${() => {
+                  this.missionId = m.id;
+                  this.difficulty = null;
+                }}
               >
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <span class="text-lg font-bold"
@@ -323,7 +336,11 @@ export class StoryModeModal extends LitElement {
                     rec
                       ? html` ·
                           <span class="text-green-400"
-                            >Accomplie en ${formatTime(rec.bestSeconds)}</span
+                            >Accomplie en ${formatTime(rec.bestSeconds)}${
+                              rec.bestDifficulty
+                                ? ` · ${DIFFICULTY_LABEL[rec.bestDifficulty]}`
+                                : ""
+                            }</span
                           >`
                       : nothing
                   }
@@ -354,9 +371,11 @@ export class StoryModeModal extends LitElement {
           </div>
           <h2 class="text-3xl font-bold">${m.title}</h2>
           <div class="mt-1 text-sm text-amber-300/80">
-            Vous commandez :
-            <span class="font-bold">${m.player.displayName}</span> ·
-            Difficulté ${DIFFICULTY_LABEL[m.difficulty]} · ${m.xp} XP
+            <span class="font-bold"
+              >${officerUsername(this.progress) ?? ""}</span
+            >
+            prend le commandement :
+            <span class="font-bold">${m.player.displayName}</span>
           </div>
         </div>
         <div
@@ -402,6 +421,39 @@ export class StoryModeModal extends LitElement {
           cette époque. Votre nation apparaît automatiquement à sa position
           historique.
         </p>
+        <div>
+          <h3 class="mb-2 text-sm tracking-widest uppercase text-amber-400">
+            Difficulté
+          </h3>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            ${DIFFICULTIES.map((d) => {
+              const chosen = (this.difficulty ?? m.difficulty) === d.difficulty;
+              return html`<button
+                class="p-2 text-left rounded border ${
+                  chosen
+                    ? "border-amber-400 bg-amber-800/50"
+                    : "border-amber-900 bg-black/30 hover:bg-amber-900/40"
+                }"
+                @click=${() => (this.difficulty = d.difficulty)}
+              >
+                <div class="font-bold">
+                  ${d.label}
+                  ${
+                    d.difficulty === m.difficulty
+                      ? html`<span class="text-xs text-amber-300/70"
+                          >(conseillé)</span
+                        >`
+                      : nothing
+                  }
+                </div>
+                <div class="text-xs text-amber-200/70">${d.hint}</div>
+                <div class="text-xs text-yellow-300">
+                  ${Math.round(m.xp * d.xp)} XP
+                </div>
+              </button>`;
+            })}
+          </div>
+        </div>
         <button
           class="w-full py-4 text-xl font-bold tracking-widest uppercase rounded-lg bg-red-800 hover:bg-red-700 shadow-lg"
           @click=${() => this.launch(m)}

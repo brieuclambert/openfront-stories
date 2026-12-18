@@ -1,6 +1,6 @@
-import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
+import { brandTitle } from "./BrandTitle";
 import "./CosmeticBackground";
 import "./HomeXpBooster";
 import "./JingleJamBanner";
@@ -60,11 +60,7 @@ export class PlayPage extends LitElement {
             <div
               class="col-start-2 flex items-center justify-center text-malibu-blue min-w-0"
             >
-              <img
-                src=${assetUrl("images/OpenFrontLogo.svg")}
-                alt="OpenFront"
-                class="h-full w-auto"
-              />
+              ${brandTitle("bar")}
             </div>
 
             <!-- Right slot: bell, help, settings and the profile control. The menu is
@@ -148,11 +144,8 @@ export class PlayPage extends LitElement {
           class="hidden sm:flex sm:empty:hidden justify-end"
         ></home-xp-booster>
 
-        <!-- Desktop gets the compact footer button instead. -->
-        <steam-wishlist
-          campaign="home_mobile"
-          class="block px-2 pb-4 lg:hidden"
-        ></steam-wishlist>
+        <!-- No Steam wishlist promo here: it carries OpenFront's proprietary
+             logo and points at their store page, not this fork's. -->
       </div>
     `;
   }

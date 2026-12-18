@@ -1,0 +1,321 @@
+/* Fronts d'Histoire: the menu's historical war-story look (olive drab,
+   khaki, sepia paper, brass). Scoped to the homepage and its modals: nothing
+   here applies once <body> is .in-game, so the HUD keeps its own tokens.
+
+   Unlayered on purpose: it sits above Tailwind's utilities layer, so the
+   token overrides and the few colour/font rules below win without !important.
+   Keep it to colours, fonts and backgrounds -- never layout. */
+
+body:not(.in-game),
+body:not(.in-game)
+  o-modal:not(
+    #game-settings *,
+    settings-modal *,
+    win-modal *,
+    new-lobby-prompt *,
+    player-panel *,
+    chat-modal *,
+    multi-tab-modal *,
+    alert-frame *
+  ) {
+  --war-serif:
+    Georgia, "Times New Roman", "Noto Serif", "Liberation Serif", serif;
+  --war-olive-900: #15170f;
+  --war-olive-800: #1f2216;
+  --war-olive-700: #2c301f;
+  --war-olive-600: #3c412a;
+  --war-khaki: #cbbd98;
+  --war-parchment: #efe3c4;
+  --war-brass: #b08d3e;
+  --war-brass-bright: #d9b45a;
+  --war-brass-dark: #6b4f1d;
+
+  /* Tailwind theme tokens the menu is built from. */
+  --font-display: var(--war-serif);
+  --color-malibu-blue: #8a6d2f;
+  --color-aquarius: #a5843a;
+  --color-bright-blue: #8a6d2f;
+  --color-cyber-yellow: #c9a54e;
+  --color-hex-cyan: #d9b45a;
+  --color-deep-navy: #1a1d12;
+  --color-surface: #23271a;
+  --default-ring-color: #b08d3e;
+  --shadow-malibu-blue: 0 0 12px rgba(176, 141, 62, 0.25);
+  --shadow-malibu-blue-soft: 0 0 10px rgba(176, 141, 62, 0.2);
+  --shadow-malibu-blue-strong: 0 0 14px rgba(176, 141, 62, 0.35);
+  --shadow-malibu-blue-pill: 0 0 6px rgba(176, 141, 62, 0.35);
+  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(176, 141, 62, 0.22);
+  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(176, 141, 62, 0.3);
+  --shadow-lobby-card-hover:
+    0 0 0 2px #b08d3e, 0 0 18px rgba(176, 141, 62, 0.45);
+  --shadow-action-card-hover:
+    0 0 0 1px rgba(217, 180, 90, 0.6), 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+body:not(.in-game) {
+  background-color: var(--war-olive-900);
+}
+
+/* The stock map backdrop, aged to an old staff map. */
+body:not(.in-game) #background-layer {
+  opacity: 0.32;
+  filter: sepia(0.9) saturate(0.65) brightness(0.55) contrast(1.1);
+}
+
+/* Vignette and a faint grid, as on a war-room table. */
+body:not(.in-game) #hex-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(214, 190, 130, 0.035) 0 1px,
+      transparent 1px 64px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(214, 190, 130, 0.035) 0 1px,
+      transparent 1px 64px
+    ),
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(120, 96, 44, 0.22) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      transparent 40%,
+      rgba(0, 0, 0, 0.65) 100%
+    );
+}
+
+/* Menu chrome: nav bars and footer in dark olive with a brass rule. */
+body:not(.in-game) desktop-nav-bar > nav,
+body:not(.in-game) page-footer > footer {
+  background-color: rgba(26, 29, 18, 0.94);
+}
+body:not(.in-game) desktop-nav-bar > nav {
+  border-bottom: 1px solid rgba(176, 141, 62, 0.35);
+}
+body:not(.in-game) page-footer > footer {
+  border-top-color: rgba(176, 141, 62, 0.35);
+}
+body:not(.in-game) mobile-nav-bar {
+  background-color: rgba(21, 23, 15, 0.96);
+}
+body:not(.in-game) play-page #page-play > div.fixed {
+  border-bottom-color: rgba(176, 141, 62, 0.35);
+}
+
+body:not(.in-game) :is(desktop-nav-bar, mobile-nav-bar) .nav-menu-item {
+  font-family: var(--war-serif);
+}
+/* The phone menu's items hard-code a blue hover/active. */
+body:not(.in-game) mobile-nav-bar .nav-menu-item:is(:hover, .active) {
+  color: var(--war-brass-bright);
+  filter: drop-shadow(0 0 14px rgba(217, 180, 90, 0.4));
+}
+
+/* Headings and the homepage's action buttons in serif small caps. */
+body:not(.in-game) :is(h1, h2, h3),
+body:not(.in-game) game-mode-selector button[data-action] {
+  font-family: var(--war-serif);
+}
+body:not(.in-game) game-mode-selector button[data-action] {
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  border: 1px solid rgba(214, 180, 110, 0.28);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+/* The tutorial card keeps dark text on its khaki. */
+body:not(.in-game) game-mode-selector button[data-action="tutorial"] {
+  text-shadow: none;
+}
+body:not(.in-game)
+  game-mode-selector
+  button[data-action="tutorial"]:hover:not(:disabled) {
+  background-color: #d8b866;
+}
+/* The lobby feed's loading spinner, in brass rather than blue. */
+body:not(.in-game) game-mode-selector .animate-spin {
+  border-color: rgba(176, 141, 62, 0.3);
+  border-top-color: #d9b45a;
+}
+
+/* ---- Brand title (BrandTitle.ts) ---- */
+.war-brand {
+  font-family: var(--war-serif, Georgia, serif);
+  color: var(--war-brass-bright, #d9b45a);
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(176, 141, 62, 0.25);
+}
+.war-brand-title {
+  font-weight: 700;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+/* The phone's top bar shares its row with the menu and account icons. */
+.war-brand-bar .war-brand-title {
+  letter-spacing: 0.04em;
+}
+.war-brand-sub {
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: var(--war-khaki, #cbbd98);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+/* ---- Campaign hero (GameModeSelector.renderCampaignHero) ---- */
+.war-serif {
+  font-family: var(--war-serif, Georgia, serif);
+}
+
+.war-hero {
+  color: var(--war-parchment, #efe3c4);
+  background:
+    repeating-radial-gradient(
+      circle at 78% 62%,
+      transparent 0 18px,
+      rgba(214, 190, 130, 0.05) 18px 19px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(214, 190, 130, 0.05) 0 1px,
+      transparent 1px 44px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(214, 190, 130, 0.05) 0 1px,
+      transparent 1px 44px
+    ),
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgba(176, 141, 62, 0.3),
+      transparent 60%
+    ),
+    radial-gradient(ellipse at 0% 100%, rgba(0, 0, 0, 0.55), transparent 65%),
+    linear-gradient(135deg, #2b301e 0%, #383823 45%, #4a3b22 100%);
+  border: 1px solid rgba(214, 180, 110, 0.38);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4),
+    inset 0 0 90px rgba(0, 0, 0, 0.45),
+    0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.war-eyebrow {
+  font-family: var(--war-serif, Georgia, serif);
+  font-variant: small-caps;
+  letter-spacing: 0.28em;
+  color: var(--war-brass-bright, #d9b45a);
+}
+
+.war-medallion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #5b5a3a, #262818 75%);
+  border: 3px solid #a5843a;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 12px rgba(0, 0, 0, 0.6),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.war-bar {
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.war-bar-fill {
+  background: linear-gradient(90deg, #8a6d2f, #d9b45a);
+}
+
+.war-stat {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(214, 180, 110, 0.22);
+}
+
+/* The orders sheet: aged paper. */
+.war-paper {
+  color: #2b2114;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(90, 60, 20, 0.06) 0 1px,
+      transparent 1px 24px
+    ),
+    radial-gradient(
+      ellipse at 100% 100%,
+      rgba(120, 80, 30, 0.35),
+      transparent 55%
+    ),
+    radial-gradient(120% 90% at 25% 15%, #f1e3c0 0%, #e2cc9b 55%, #c9ad74 100%);
+  box-shadow:
+    inset 0 0 40px rgba(90, 60, 20, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.war-stamp {
+  font-family: var(--war-serif, Georgia, serif);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(150, 32, 22, 0.8);
+  border: 2px solid rgba(150, 32, 22, 0.7);
+  border-radius: 4px;
+  padding: 0.1rem 0.4rem;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.war-cta {
+  font-family: var(--war-serif, Georgia, serif);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #1e1608;
+  background: linear-gradient(180deg, #e0bd66 0%, #b08d3e 55%, #8a6d2f 100%);
+  border: 1px solid #5a4216;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.55),
+    0 3px 0 #4a3612,
+    0 6px 14px rgba(0, 0, 0, 0.4);
+  transition:
+    filter 100ms,
+    transform 100ms;
+}
+.war-cta:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.war-cta:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.4),
+    0 1px 0 #4a3612;
+}
+.war-cta:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.war-chip {
+  background: rgba(16, 18, 10, 0.55);
+  border: 1px solid rgba(214, 180, 110, 0.25);
+  transition:
+    border-color 100ms,
+    background-color 100ms;
+}
+.war-chip:hover:not(:disabled) {
+  border-color: rgba(217, 180, 90, 0.7);
+  background: rgba(40, 38, 20, 0.7);
+}
+.war-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -2,6 +2,7 @@
  * The story-mode character and their progress, kept in localStorage.
  */
 
+import { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import { CAMPAIGNS, findMission, type StoryMission } from "./Campaigns";
 
 const KEY = "openfront.story.progress.v1";
@@ -11,6 +12,8 @@ export interface MissionRecord {
   completedAt: number;
   bestSeconds: number;
   attempts: number;
+  /** The hardest difficulty it was won at. */
+  bestDifficulty?: Difficulty;
 }
 
 export interface StoryProgress {
@@ -50,18 +53,69 @@ export const BRANCHES: Record<StoryBranch, { label: string; icon: string; perk: 
 
 export const PORTRAITS = ["🧑‍✈️", "👨‍✈️", "👩‍✈️", "💂", "🕵️", "🧔", "👩‍🦰", "👨‍🦳"];
 
-export const RANKS: { xp: number; name: string; insignia: string }[] = [
-  { xp: 0, name: "Sous-lieutenant", insignia: "▫️" },
-  { xp: 150, name: "Lieutenant", insignia: "◽" },
-  { xp: 400, name: "Capitaine", insignia: "◻️" },
-  { xp: 750, name: "Commandant", insignia: "🔸" },
-  { xp: 1250, name: "Lieutenant-colonel", insignia: "🔶" },
-  { xp: 1900, name: "Colonel", insignia: "🟧" },
-  { xp: 2800, name: "Général de brigade", insignia: "⭐" },
-  { xp: 4000, name: "Général de division", insignia: "⭐⭐" },
-  { xp: 5500, name: "Général d'armée", insignia: "⭐⭐⭐" },
-  { xp: 7500, name: "Maréchal", insignia: "🌟" },
+export const RANKS: {
+  xp: number;
+  name: string;
+  abbr: string;
+  insignia: string;
+}[] = [
+  { xp: 0, name: "Sous-lieutenant", abbr: "S/Lt", insignia: "▫️" },
+  { xp: 150, name: "Lieutenant", abbr: "Lt", insignia: "◽" },
+  { xp: 400, name: "Capitaine", abbr: "Cne", insignia: "◻️" },
+  { xp: 750, name: "Commandant", abbr: "Cdt", insignia: "🔸" },
+  { xp: 1250, name: "Lieutenant-colonel", abbr: "Lcl", insignia: "🔶" },
+  { xp: 1900, name: "Colonel", abbr: "Col", insignia: "🟧" },
+  { xp: 2800, name: "Général de brigade", abbr: "Gal", insignia: "⭐" },
+  { xp: 4000, name: "Général de division", abbr: "Gal", insignia: "⭐⭐" },
+  { xp: 5500, name: "Général d'armée", abbr: "Gal", insignia: "⭐⭐⭐" },
+  { xp: 7500, name: "Maréchal", abbr: "Mal", insignia: "🌟" },
 ];
+
+/** The difficulty levels, easiest first, with their XP multiplier. */
+export const DIFFICULTIES: {
+  difficulty: Difficulty;
+  label: string;
+  xp: number;
+  hint: string;
+}[] = [
+  {
+    difficulty: Difficulty.Easy,
+    label: "Recrue",
+    xp: 0.6,
+    hint: "Ennemis passifs, pour découvrir l'histoire.",
+  },
+  {
+    difficulty: Difficulty.Medium,
+    label: "Vétéran",
+    xp: 1,
+    hint: "L'ennemi attaque et s'organise.",
+  },
+  {
+    difficulty: Difficulty.Hard,
+    label: "Élite",
+    xp: 1.5,
+    hint: "IA agressive, alliances et contre-attaques.",
+  },
+  {
+    difficulty: Difficulty.Impossible,
+    label: "Légende",
+    xp: 2.2,
+    hint: "L'Histoire ne pardonne pas.",
+  },
+];
+
+export function difficultyIndex(d: Difficulty): number {
+  return Math.max(
+    0,
+    DIFFICULTIES.findIndex((x) => x.difficulty === d),
+  );
+}
+
+/** The name a mission is played under: rank abbreviation and officer name. */
+export function officerUsername(p: StoryProgress): string | null {
+  if (p.character === null) return null;
+  return `${rankFor(p.xp).current.abbr} ${p.character.name}`.slice(0, 20);
+}
 
 function empty(): StoryProgress {
   return {
@@ -140,6 +194,7 @@ function branchBonus(branch: StoryBranch | undefined, m: StoryMission): number {
 
 export interface MissionResult {
   xpGained: number;
+  difficultyLabel: string;
   firstVictory: boolean;
   medal: StoryMission["medal"] | null;
   rankBefore: string;
@@ -149,6 +204,7 @@ export interface MissionResult {
 export function recordVictory(
   missionId: string,
   seconds: number,
+  difficulty: Difficulty,
 ): MissionResult | null {
   const found = findMission(missionId);
   if (found === null) return null;
@@ -159,8 +215,9 @@ export function recordVictory(
   const firstVictory = prev === undefined;
   // A replay is worth a quarter of the XP.
   const base = firstVictory ? mission.xp : Math.round(mission.xp / 4);
+  const level = DIFFICULTIES[difficultyIndex(difficulty)];
   const xpGained = Math.round(
-    base * (1 + branchBonus(p.character?.branch, mission)),
+    base * level.xp * (1 + branchBonus(p.character?.branch, mission)),
   );
   p.xp += xpGained;
   p.victories += 1;
@@ -170,6 +227,11 @@ export function recordVictory(
     completedAt: Date.now(),
     bestSeconds: prev ? Math.min(prev.bestSeconds, seconds) : seconds,
     attempts,
+    bestDifficulty:
+      prev?.bestDifficulty !== undefined &&
+      difficultyIndex(prev.bestDifficulty) > difficultyIndex(difficulty)
+        ? prev.bestDifficulty
+        : difficulty,
   };
   let medal: StoryMission["medal"] | null = null;
   if (mission.medal && !p.medals.includes(mission.medal.id)) {
@@ -179,6 +241,7 @@ export function recordVictory(
   saveProgress(p);
   return {
     xpGained,
+    difficultyLabel: level.label,
     firstVictory,
     medal,
     rankBefore,
@@ -193,19 +256,36 @@ export function recordDefeat(missionId: string): void {
   saveProgress(p);
 }
 
-/** The mission being launched, so the game's panel knows it. */
-export function setActiveMission(id: string | null): void {
+/** The mission being launched and its difficulty, for the game's panel. */
+export function setActiveMission(
+  id: string | null,
+  difficulty?: Difficulty,
+): void {
   try {
-    if (id === null) sessionStorage.removeItem(ACTIVE_KEY);
-    else sessionStorage.setItem(ACTIVE_KEY, id);
+    if (id === null) {
+      sessionStorage.removeItem(ACTIVE_KEY);
+    } else {
+      sessionStorage.setItem(
+        ACTIVE_KEY,
+        JSON.stringify({ id, difficulty: difficulty ?? null }),
+      );
+    }
   } catch {
     // ignore
   }
 }
 
-export function activeMission(): string | null {
+export function activeMission(): {
+  id: string;
+  difficulty: Difficulty | null;
+} | null {
   try {
-    return sessionStorage.getItem(ACTIVE_KEY);
+    const raw = sessionStorage.getItem(ACTIVE_KEY);
+    if (raw === null) return null;
+    const v = JSON.parse(raw) as { id?: unknown; difficulty?: unknown };
+    if (typeof v.id !== "string") return null;
+    const d = Object.values(Difficulty).find((x) => x === v.difficulty);
+    return { id: v.id, difficulty: d ?? null };
   } catch {
     return null;
   }

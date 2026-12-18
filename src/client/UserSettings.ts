@@ -810,7 +810,8 @@ export class UserSettings {
   }
 
   halloweenTheme() {
-    return this.getBool(HALLOWEEN_THEME_KEY, true);
+    // Off by default on this fork (Fronts d'Histoire has its own theme).
+    return this.getBool(HALLOWEEN_THEME_KEY, false);
   }
 
   toggleHalloweenTheme() {
@@ -818,7 +819,8 @@ export class UserSettings {
   }
 
   christmasTheme(): boolean {
-    return this.getBool(CHRISTMAS_THEME_KEY, true);
+    // Off by default on this fork (Fronts d'Histoire has its own theme).
+    return this.getBool(CHRISTMAS_THEME_KEY, false);
   }
 
   toggleChristmasTheme() {

@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title data-i18n="main.title">OpenFront (ALPHA)</title>
+    <title data-i18n="main.title">Fronts d'Histoire · mod d'OpenFront</title>
     <link rel="manifest" href="<%- manifestHref %>" />
     <link rel="icon" type="image/svg+xml" href="<%- faviconHref %>" />
     <!-- iOS takes its home-screen icon from here before the manifest. Without it
@@ -221,10 +221,6 @@
         "--background-image-url",
         `url("<%- backgroundImageUrl %>")`,
       );
-      document.documentElement.style.setProperty(
-        "--mobile-logo-image-url",
-        `url("<%- mobileLogoImageUrl %>")`,
-      );
     </script>
 
     <script>
@@ -371,13 +367,15 @@
             "--desktop-logo-image-url",
             `url("<%- desktopLogoImageUrl %>")`,
           );
-          if (localStorage.getItem("settings.halloweenTheme") !== "false") {
+          // Opt-in on this fork: it would fight the war-story theme.
+          if (localStorage.getItem("settings.halloweenTheme") === "true") {
             document.body.classList.add("halloween-theme");
           }
         }
       })();
-      // Christmas theme (src/client/christmas.css), active by default unless
-      // toggled off in Settings (settings.christmasTheme) or Halloween is active.
+      // Christmas theme (src/client/christmas.css), off by default on this
+      // fork; on when toggled on in Settings (settings.christmasTheme) and
+      // Halloween is not active.
       // Storage can be blocked or null (see UserSettings), so a failed read
       // keeps the default (on).
       (() => {
@@ -386,7 +384,8 @@
         try {
           stored = localStorage.getItem("settings.christmasTheme");
         } catch {}
-        if (stored !== "false") document.body.classList.add("christmas-theme");
+        // Opt-in on this fork: it would fight the war-story theme.
+        if (stored === "true") document.body.classList.add("christmas-theme");
       })();
     </script>
     <div id="hex-grid" class="fixed inset-0 -z-50 pointer-events-none">
@@ -398,14 +397,8 @@
           background-position: center top;
         "
       ></div>
-      <div
-        class="absolute inset-0 bg-center bg-no-repeat bg-contain hidden lg:block"
-        style="background-image: var(--desktop-logo-image-url); opacity: 0.5"
-      ></div>
-      <div
-        class="absolute inset-0 bg-center bg-no-repeat bg-contain lg:hidden"
-        style="background-image: var(--mobile-logo-image-url); opacity: 0.5"
-      ></div>
+      <!-- The OpenFront logo watermarks are proprietary art (LICENSING.md),
+           so this fork shows none here. -->
     </div>
 
     <div id="christmas-snowflakes" aria-hidden="true">

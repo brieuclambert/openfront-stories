@@ -7,6 +7,7 @@
  * menu left in sessionStorage (story/StoryProgress.ts setActiveMission).
  */
 
+import { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import type { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
@@ -19,6 +20,8 @@ import {
 } from "../../story/Campaigns";
 import {
   activeMission,
+  DIFFICULTIES,
+  difficultyIndex,
   loadProgress,
   type MissionResult,
   rankFor,
@@ -49,6 +52,7 @@ export class StoryPanel extends LitElement implements Controller {
   private lastSpawnTick = -1000;
   private everSpawned = false;
   private finished = false;
+  private difficulty: Difficulty = Difficulty.Medium;
 
   createRenderRoot() {
     return this;
@@ -62,9 +66,11 @@ export class StoryPanel extends LitElement implements Controller {
     this.showIntro = true;
     this.lastSpawnTick = -1000;
     const story = this.game.config().gameConfig().story;
-    const id = activeMission();
-    if (story === undefined || id === null) return;
-    this.mission = findMission(id)?.mission ?? null;
+    const active = activeMission();
+    if (story === undefined || active === null) return;
+    this.mission = findMission(active.id)?.mission ?? null;
+    this.difficulty =
+      active.difficulty ?? this.game.config().gameConfig().difficulty;
     if (this.mission === null) return;
     this.done = this.mission.objectives.map(() => false);
     this.status = this.mission.objectives.map(() => "");
@@ -102,7 +108,7 @@ export class StoryPanel extends LitElement implements Controller {
     if (done.every(Boolean)) {
       this.finish({
         kind: "victory",
-        result: recordVictory(m.id, seconds),
+        result: recordVictory(m.id, seconds, this.difficulty),
         seconds,
       });
       return;
@@ -113,7 +119,7 @@ export class StoryPanel extends LitElement implements Controller {
       if (me.isAlive()) {
         this.finish({
           kind: "victory",
-          result: recordVictory(m.id, seconds),
+          result: recordVictory(m.id, seconds, this.difficulty),
           seconds,
         });
       } else {
@@ -333,6 +339,10 @@ export class StoryPanel extends LitElement implements Controller {
           </p>
           <div class="mt-4 space-y-1 text-sm">
             <div>⏱️ Durée : ${mins} min ${Math.floor(o.seconds % 60)} s</div>
+            <div>
+              ⚔️ Difficulté :
+              ${DIFFICULTIES[difficultyIndex(this.difficulty)].label}
+            </div>
             ${
               result
                 ? html`

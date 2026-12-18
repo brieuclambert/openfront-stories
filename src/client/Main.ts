@@ -147,6 +147,7 @@ import {
   startServerListPolling,
 } from "./ServerList";
 import type { SinglePlayerModal } from "./SinglePlayerModal";
+import type { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import type { StoryMission } from "./story/Campaigns";
 import {
   giftEndingDue,
@@ -883,8 +884,14 @@ class Client {
       // sessionStorage unavailable: nothing to reopen.
     }
     document.addEventListener("start-story", (e) => {
-      const mission = (e as CustomEvent<StoryMission>).detail;
-      startSolo((m) => m.startStory(mission));
+      const { mission, difficulty, username } = (
+        e as CustomEvent<{
+          mission: StoryMission;
+          difficulty: Difficulty;
+          username: string;
+        }>
+      ).detail;
+      startSolo((m) => m.startStory(mission, difficulty, username));
     });
 
     this.storeModal = document.getElementById("page-item-store") as StoreModal;
@@ -2389,6 +2396,11 @@ class Client {
       const aliasStorageKey = `openfront:anonAlias:${lobby.gameID}`;
       const resolveJoinName = (isAnonymized: boolean) => {
         if (hasPrebuiltStart) {
+          // A story mission plays under the officer's name it was built with.
+          const storyName = lobby.gameStartInfo?.config.story
+            ? lobby.gameStartInfo.players[0]?.username
+            : undefined;
+          if (storyName) return { name: storyName, verified: false };
           return this.usernameInput?.resolvedName() ?? fallbackPlayerName();
         }
         if (isAnonymized) {

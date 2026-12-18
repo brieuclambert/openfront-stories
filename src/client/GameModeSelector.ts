@@ -48,6 +48,20 @@ import {
   type BackendReachabilityDetail,
 } from "./ServerList";
 import type { SinglePlayerModal } from "./SinglePlayerModal";
+// Pure data and localStorage only: the homepage may import these statically.
+import {
+  CAMPAIGNS,
+  type StoryCampaign,
+  type StoryMission,
+} from "./story/Campaigns";
+import {
+  BRANCHES,
+  campaignDone,
+  isUnlocked,
+  loadProgress,
+  rankFor,
+  type StoryProgress,
+} from "./story/StoryProgress";
 import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
 import {
@@ -70,9 +84,6 @@ const DISABLED = "opacity-50 cursor-not-allowed pointer-events-none";
 /** Tutorial card: the panel's gold, dark text for contrast. */
 const TUTORIAL_ACTION =
   "bg-cyber-yellow hover:bg-yellow-300 active:bg-cyber-yellow/80 text-gray-900 hover:scale-y-105 hover:scale-x-[1.01]";
-
-const STORY_ACTION =
-  "bg-[#6b4f2a] hover:bg-[#7d5d33] active:bg-[#5a4223] text-amber-100 hover:scale-y-105 hover:scale-x-[1.01]";
 
 /** The Tutorial card shows beside Solo until the player has played this many games. */
 const TUTORIAL_CARD_MAX_GAMES = 5;
@@ -341,6 +352,26 @@ export class GameModeSelector extends LitElement {
   // An update/drain signal arrived during a lobby wait; prompt on leave-lobby.
   private updateDeferred = false;
 
+  // The story-mode character and progress, for the campaign hero. It lives
+  // in localStorage, so it is re-read whenever it may have changed: on
+  // connect, when the page comes back into view or regains focus, back at the
+  // menu, and after any click (the campaign menu saves on its own clicks and
+  // has no close event to listen for). Re-renders only on a real change.
+  @state() private story: StoryProgress = loadProgress();
+  private storySignature: string | null = null;
+
+  private refreshStory = () => {
+    const progress = loadProgress();
+    const signature = JSON.stringify(progress);
+    if (signature === this.storySignature) return;
+    this.storySignature = signature;
+    this.story = progress;
+  };
+
+  private onVisibilityChange = () => {
+    if (document.visibilityState === "visible") this.refreshStory();
+  };
+
   private lobbySocket = new PublicLobbySocket(
     (lobbies) => this.handleLobbiesUpdate(lobbies),
     {
@@ -444,6 +475,11 @@ export class GameModeSelector extends LitElement {
     document.addEventListener("join-lobby", this.onJoinLobby);
     document.addEventListener("leave-lobby", this.onLeaveLobby);
     document.addEventListener("menu-restored", this.onLeaveLobby);
+    this.refreshStory();
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    document.addEventListener("menu-restored", this.refreshStory);
+    document.addEventListener("click", this.refreshStory);
+    window.addEventListener("focus", this.refreshStory);
     // Pick up the current value in case username-input validated before us.
     const usernameInput = document.querySelector(
       "username-input",
@@ -480,6 +516,10 @@ export class GameModeSelector extends LitElement {
     document.removeEventListener("join-lobby", this.onJoinLobby);
     document.removeEventListener("leave-lobby", this.onLeaveLobby);
     document.removeEventListener("menu-restored", this.onLeaveLobby);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    document.removeEventListener("menu-restored", this.refreshStory);
+    document.removeEventListener("click", this.refreshStory);
+    window.removeEventListener("focus", this.refreshStory);
     super.disconnectedCallback();
   }
 
@@ -707,14 +747,17 @@ export class GameModeSelector extends LitElement {
 
     // DOM is in phone order; sm+ places the same elements onto a grid and
     // reading-flow keeps focus order following the rows (Chromium only).
-    // On compact screens (styles.css) Solo/Tutorial sit under the hero card only,
-    // and the lobby column runs down beside them, so its two cards get that height.
+    // Row 1 is the campaign (the fork's centrepiece), rows 2-3 the quick
+    // actions, row 4 the public lobbies: FFA on the left, the upcoming column
+    // (heading, teams, special) on the right.
     return html`
       <div
-        class="flex flex-col gap-4 sm:compact:gap-3 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0 sm:grid sm:grid-cols-[2fr_1fr] sm:grid-rows-[min(24rem,40vh)_auto_auto] sm:compact:grid-rows-[minmax(min(24rem,40vh),auto)_3.5rem_auto] desktop:sm:grid-rows-[40vh_auto_auto] sm:[reading-flow:grid-rows]"
+        class="flex flex-col gap-4 sm:compact:gap-3 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0 sm:grid sm:grid-cols-[2fr_1fr] sm:grid-rows-[auto_auto_auto_minmax(16rem,34vh)] sm:[reading-flow:grid-rows]"
       >
+        ${this.renderCampaignHero()}
+
         <div
-          class="flex gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-2 sm:compact:col-span-1!"
+          class="flex gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-2"
         >
           <div class="flex-[2]">
             ${this.renderSmallActionCard(
@@ -722,14 +765,6 @@ export class GameModeSelector extends LitElement {
               translateText("main.solo"),
               this.openSinglePlayerModal,
               PRIMARY_ACTION,
-            )}
-          </div>
-          <div class="flex-[2]">
-            ${this.renderSmallActionCard(
-              "story",
-              translateText("story.menu_button"),
-              this.openStoryMode,
-              STORY_ACTION,
             )}
           </div>
           ${
@@ -787,7 +822,7 @@ export class GameModeSelector extends LitElement {
           )}
         </div>
 
-        <div class="min-w-0 sm:col-start-1 sm:row-start-1">
+        <div class="min-w-0 sm:col-start-1 sm:row-start-4">
           ${
             ffa?.gameConfig
               ? this.renderLobbyCard(ffa, getGameModeLabel(ffa.gameConfig))
@@ -811,7 +846,7 @@ export class GameModeSelector extends LitElement {
 
         <!-- Always rendered: the heading is the only way into the lobby browser. -->
         <section
-          class="flex flex-col gap-4 sm:compact:gap-3 min-w-0 sm:grid sm:grid-rows-[auto_1fr_1fr] sm:row-start-1 sm:min-h-0 sm:[reading-flow:grid-rows] sm:col-start-2 sm:compact:row-end-3 sm:compact:grid-rows-[auto_minmax(7.5rem,1fr)_minmax(7.5rem,1fr)]"
+          class="flex flex-col gap-4 sm:compact:gap-3 min-w-0 sm:grid sm:grid-rows-[auto_1fr_1fr] sm:row-start-4 sm:min-h-0 sm:[reading-flow:grid-rows] sm:col-start-2"
         >
           ${
             teams
@@ -845,6 +880,265 @@ export class GameModeSelector extends LitElement {
             : nothing
         }
       </div>
+    `;
+  }
+
+  /** The first mission of a campaign (or of all of them) still to win. */
+  private nextMission(
+    p: StoryProgress,
+    campaigns: StoryCampaign[] = CAMPAIGNS,
+  ): { campaign: StoryCampaign; mission: StoryMission } | null {
+    for (const campaign of campaigns) {
+      for (const mission of campaign.missions) {
+        if (p.missions[mission.id] === undefined && isUnlocked(p, mission.id)) {
+          return { campaign, mission };
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The campaign hero: the officer's dossier and the next orders, or a
+   * teaser before a character exists, over the three campaigns' progress.
+   * French only, like the rest of story mode.
+   */
+  private renderCampaignHero(): TemplateResult {
+    const p = this.story;
+    const disabled = !this.inputValid || this.inLobby;
+    const character = p.character;
+    const next = this.nextMission(p);
+    const total = CAMPAIGNS.reduce((n, c) => n + c.missions.length, 0);
+    const done = CAMPAIGNS.reduce((n, c) => n + campaignDone(p, c.id), 0);
+
+    let label: string;
+    let stamp: string;
+    let cta: string;
+    let target: string | undefined;
+    if (character === null) {
+      label = "Ordre de mobilisation";
+      stamp = "Urgent";
+      cta = "Commencer la campagne";
+      target = undefined;
+    } else if (next !== null) {
+      label = "Prochaine mission";
+      stamp = "Secret";
+      cta = "Continuer la campagne";
+      target = next.mission.id;
+    } else {
+      label = "Campagnes accomplies";
+      stamp = "Archivé";
+      cta = "Revoir les campagnes";
+      target = undefined;
+    }
+
+    return html`
+      <article
+        data-story-hero
+        class="war-hero relative overflow-hidden rounded-2xl p-4 sm:p-6 sm:col-span-2 sm:row-start-1"
+      >
+        <div
+          class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-6"
+        >
+          <div class="flex flex-col gap-3 min-w-0">
+            <p class="war-eyebrow text-xs sm:text-sm font-bold">
+              ★ Campagne · ${translateText("story.menu_button")} ★
+            </p>
+            ${
+              character === null
+                ? this.renderStoryTeaser()
+                : this.renderDossier(p, character, done, total)
+            }
+          </div>
+          <div
+            class="war-paper relative flex flex-col gap-1.5 rounded-lg p-4 sm:p-5 min-w-0"
+          >
+            <span
+              class="war-stamp absolute right-3 top-3 text-[10px] sm:text-xs"
+              >${stamp}</span
+            >
+            <p
+              class="pr-20 text-[11px] font-bold uppercase tracking-[0.25em] text-[#7a5a26]"
+            >
+              ${label}
+            </p>
+            ${
+              next !== null
+                ? html`<p
+                      class="war-serif pr-6 text-xl sm:text-2xl font-bold leading-tight"
+                    >
+                      ${next.mission.title}
+                    </p>
+                    <p class="text-sm text-[#4a3a22]">
+                      📅 ${next.mission.date} · 📍 ${next.mission.location}
+                    </p>
+                    <p class="text-xs text-[#6b5530]">
+                      ${next.campaign.emblem} ${next.campaign.title}
+                    </p>`
+                : html`<p
+                      class="war-serif text-xl sm:text-2xl font-bold leading-tight"
+                    >
+                      Toutes les missions sont remportées
+                    </p>
+                    <p class="text-sm text-[#4a3a22]">
+                      Rejouez vos batailles pour battre vos meilleurs temps.
+                    </p>`
+            }
+            <button
+              data-story-cta
+              class="war-cta mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-md px-4 py-3 text-sm sm:text-base"
+              ?disabled=${disabled}
+              @click=${() => this.openStoryMode(target)}
+            >
+              <span aria-hidden="true">▶</span> ${cta}
+            </button>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          ${CAMPAIGNS.map((c) => this.renderCampaignChip(p, c, disabled))}
+        </div>
+      </article>
+    `;
+  }
+
+  private renderStoryTeaser(): TemplateResult {
+    return html`
+      <p class="war-serif text-2xl sm:text-4xl font-bold leading-tight">
+        1940. L'Europe est en guerre…
+      </p>
+      <p class="text-sm sm:text-base leading-relaxed text-[#d9ccaa]">
+        Créez votre officier, gagnez vos galons et menez trois campagnes
+        historiques : de la bataille de France aux rizières du Vietnam, en
+        passant par les montagnes de Corée.
+      </p>
+    `;
+  }
+
+  private renderDossier(
+    p: StoryProgress,
+    character: NonNullable<StoryProgress["character"]>,
+    done: number,
+    total: number,
+  ): TemplateResult {
+    const rank = rankFor(p.xp);
+    // An early save may predate branches.
+    const branch = BRANCHES[character.branch] as
+      | (typeof BRANCHES)[keyof typeof BRANCHES]
+      | undefined;
+    const percent = Math.round(Math.min(1, Math.max(0, rank.progress)) * 100);
+    return html`
+      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div
+          class="war-medallion size-16 sm:size-20 text-4xl sm:text-5xl"
+          aria-hidden="true"
+        >
+          ${character.portrait}
+        </div>
+        <div class="min-w-0">
+          <p
+            class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#d9b45a]"
+          >
+            ${rank.current.insignia} ${rank.current.name}
+          </p>
+          <p
+            class="war-serif truncate text-2xl sm:text-3xl font-bold leading-tight"
+          >
+            ${character.name}
+          </p>
+          ${
+            branch !== undefined
+              ? html`<p class="text-xs text-[#cbbd98]">
+                  ${branch.icon} ${branch.label}
+                </p>`
+              : nothing
+          }
+        </div>
+      </div>
+      <div>
+        <div
+          class="flex justify-between gap-2 text-[11px] uppercase tracking-wider text-[#cbbd98]"
+        >
+          <span class="tabular-nums">${p.xp} XP</span>
+          <span class="truncate">
+            ${
+              rank.next !== null
+                ? `${rank.next.name} à ${rank.next.xp} XP`
+                : "Grade maximal"
+            }
+          </span>
+        </div>
+        <div
+          class="war-bar mt-1 h-2.5 overflow-hidden rounded-full"
+          role="progressbar"
+          aria-label="Progression vers le grade suivant"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow=${percent}
+        >
+          <div class="war-bar-fill h-full" style="width: ${percent}%"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        ${this.renderStat("Missions", `${done}/${total}`)}
+        ${this.renderStat("Médailles", `${p.medals.length}`)}
+        ${this.renderStat("Victoires", `${p.victories}`)}
+      </div>
+    `;
+  }
+
+  private renderStat(label: string, value: string): TemplateResult {
+    return html`<div class="war-stat rounded-md px-2 py-1.5 text-center">
+      <div class="war-serif text-lg sm:text-xl font-bold tabular-nums">
+        ${value}
+      </div>
+      <div class="text-[10px] uppercase tracking-wider text-[#cbbd98]">
+        ${label}
+      </div>
+    </div>`;
+  }
+
+  private renderCampaignChip(
+    p: StoryProgress,
+    campaign: StoryCampaign,
+    disabled: boolean,
+  ): TemplateResult {
+    const count = campaign.missions.length;
+    const won = campaignDone(p, campaign.id);
+    const percent = count > 0 ? Math.round((won / count) * 100) : 0;
+    // Opens the campaign on its next mission, or its first once it is won.
+    const target =
+      this.nextMission(p, [campaign])?.mission.id ?? campaign.missions[0]?.id;
+    return html`
+      <button
+        data-story-campaign=${campaign.id}
+        class="war-chip flex min-w-0 flex-col items-start gap-1 rounded-lg p-2 text-left sm:flex-row sm:items-center sm:gap-3 sm:p-3"
+        ?disabled=${disabled}
+        @click=${() => this.openStoryMode(target)}
+      >
+        <span class="text-2xl leading-none sm:text-3xl" aria-hidden="true"
+          >${campaign.emblem}</span
+        >
+        <span class="flex w-full min-w-0 flex-col gap-0.5">
+          <span
+            class="war-serif line-clamp-2 text-[11px] font-bold leading-tight sm:truncate sm:text-sm"
+            >${campaign.title}</span
+          >
+          <span class="text-[10px] text-[#cbbd98] sm:text-xs"
+            >${campaign.period}</span
+          >
+          <span class="mt-0.5 flex items-center gap-1.5">
+            <span class="war-bar h-1 flex-1 overflow-hidden rounded-full">
+              <span
+                class="war-bar-fill block h-full"
+                style="width: ${percent}%"
+              ></span>
+            </span>
+            <span class="text-[10px] tabular-nums text-[#efe3c4] sm:text-xs"
+              >${won}/${count}</span
+            >
+          </span>
+        </span>
+      </button>
     `;
   }
 
@@ -921,12 +1215,17 @@ export class GameModeSelector extends LitElement {
     });
   }
 
-  // Handled in Main, which also serves the help page's tutorial button.
-  private openStoryMode = () => {
+  // Handled in Main, which loads the campaign menu on demand. With a mission
+  // id the menu opens on that mission's orders.
+  private openStoryMode(missionId?: string) {
     if (this.inLobby) return;
     if (!this.validateUsername()) return;
-    document.dispatchEvent(new CustomEvent("open-story-mode"));
-  };
+    document.dispatchEvent(
+      new CustomEvent<string | undefined>("open-story-mode", {
+        detail: missionId,
+      }),
+    );
+  }
 
   private startTutorial = () => {
     if (this.inLobby) return;
@@ -1041,13 +1340,7 @@ export class GameModeSelector extends LitElement {
   }
 
   private renderSmallActionCard(
-    action:
-      | "solo"
-      | "story"
-      | "tutorial"
-      | "create-lobby"
-      | "ranked"
-      | "join-lobby",
+    action: "solo" | "tutorial" | "create-lobby" | "ranked" | "join-lobby",
     title: string,
     onClick: () => void,
     bgClass: string = SECONDARY_ACTION,

@@ -149,6 +149,14 @@ const TUTORIAL_DISABLED_UNITS: UnitType[] = [
   UnitType.MIRV,
 ];
 
+// Story mode's militias (tribes) by difficulty.
+const STORY_MILITIAS: Record<Difficulty, number> = {
+  [Difficulty.Easy]: 0,
+  [Difficulty.Medium]: 80,
+  [Difficulty.Hard]: 160,
+  [Difficulty.Impossible]: 260,
+};
+
 const DEFAULT_OPTIONS = {
   selectedMap: GameMapType.World,
   selectedDifficulty: Difficulty.Easy,
@@ -872,7 +880,11 @@ export class SinglePlayerModal extends BaseModal {
    * on the mission's map with its fixed cast of nations (GameConfig.story).
    * The player plays under the name of the nation they replace.
    */
-  public async startStory(mission: StoryMission): Promise<void> {
+  public async startStory(
+    mission: StoryMission,
+    difficulty: Difficulty = mission.difficulty,
+    username: string = mission.player.displayName,
+  ): Promise<void> {
     void prewarmCosmetics();
     if (this.starting) return;
     await this.launch(async ({ cosmetics }) => {
@@ -884,7 +896,7 @@ export class SinglePlayerModal extends BaseModal {
           players: [
             {
               clientID: generateID(),
-              username: mission.player.displayName,
+              username,
               clanTag: null,
               cosmetics,
             },
@@ -895,8 +907,10 @@ export class SinglePlayerModal extends BaseModal {
             gameType: GameType.Singleplayer,
             gameMode: GameMode.Team,
             playerTeams: 2,
-            difficulty: mission.difficulty,
-            bots: 0,
+            difficulty,
+            // Militias hold the land the story's nations don't, more of
+            // them the harder the mission.
+            bots: STORY_MILITIAS[difficulty],
             nations: "default",
             infiniteGold: false,
             donateGold: true,

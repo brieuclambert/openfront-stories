@@ -1,7 +1,7 @@
-import { assetUrl } from "@openfront/shared/AssetUrls";
 import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { featureSeen } from "../NewFeatures";
+import { brandTitle } from "./BrandTitle";
 import "./NavAccountMenu";
 import { NavNotificationsController } from "./NavNotificationsController";
 import { FeatureSeenController, newBadge } from "./NewBadge";
@@ -60,13 +60,7 @@ export class DesktopNavBar extends LitElement {
         class="hidden lg:flex w-full bg-zinc-900/90 backdrop-blur-md items-center justify-center gap-8 py-4 shrink-0 z-50 relative compact:[zoom:0.75]"
       >
         <div class="flex flex-col items-center justify-center">
-          <div class="h-8">
-            <img
-              class="block h-full aspect-[1364/259]"
-              src=${assetUrl("images/OpenFrontLogo.svg")}
-              alt="OpenFront"
-            />
-          </div>
+          <div class="flex items-center">${brandTitle("nav")}</div>
           <div
             id="game-version"
             class="l-header__highlightText text-center"
