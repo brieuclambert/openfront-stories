@@ -47,10 +47,8 @@ export class StoryPanel extends LitElement implements Controller {
   @state() private status: string[] = [];
   @state() private outcome: Outcome | null = null;
   @state() private showIntro = true;
-  @state() private expanded = true;
-  /** Where the bar sits: just under the game's own top HUD. */
-  @state() private barTop = 6;
-  private measureTicks = 0;
+  /** The mission sheet, opened from the medal button. */
+  @state() private expanded = false;
   @state() private progress: number[] = [];
   @state() private elapsed = 0;
   @state() private toast: string | null = null;
@@ -85,8 +83,7 @@ export class StoryPanel extends LitElement implements Controller {
     this.elapsed = 0;
     this.toast = null;
     this.showBriefing = false;
-    this.expanded = window.innerWidth >= 640;
-    this.measureTicks = 0;
+    this.expanded = false;
     this.status = this.mission.objectives.map(() => "");
   }
 
@@ -97,7 +94,6 @@ export class StoryPanel extends LitElement implements Controller {
   tick() {
     const m = this.mission;
     if (m === null || this.finished) return;
-    if (this.measureTicks++ % 4 === 0) this.placeBar();
     const me = this.game.myPlayer();
 
     if (this.game.inSpawnPhase()) {
@@ -147,41 +143,6 @@ export class StoryPanel extends LitElement implements Controller {
         this.finish({ kind: "defeat", seconds });
       }
     }
-  }
-
-  /**
-   * Finds the first height, down the top of the screen, where the bar's
-   * width is free of the game's HUD panels (the bars and sidebars at the
-   * top), so the bar never covers gold, troops or buttons.
-   */
-  private placeBar() {
-    const w = Math.min(window.innerWidth * 0.94, 460);
-    const cx = window.innerWidth / 2;
-    const xs = [cx - w / 2 + 4, cx - w / 4, cx, cx + w / 4, cx + w / 2 - 4];
-    const blocked = (y: number) =>
-      xs.some((x) =>
-        document.elementsFromPoint(x, y).some((el) => {
-          if (this.contains(el)) return false;
-          const tag = el.tagName;
-          if (tag === "HTML" || tag === "BODY" || tag === "CANVAS") {
-            return false;
-          }
-          if (el.id === "game-input-overlay") return false;
-          const r = el.getBoundingClientRect();
-          // Full-screen layers aren't panels.
-          return r.height < window.innerHeight * 0.9;
-        }),
-      );
-    const limit = window.innerHeight * 0.4;
-    let top = 6;
-    for (let y = 2; y < limit; y += 6) {
-      if (!blocked(y)) {
-        top = y === 2 ? 6 : y + 4;
-        break;
-      }
-      top = y + 10;
-    }
-    if (top !== this.barTop) this.barTop = top;
   }
 
   private flash(text: string) {
@@ -321,99 +282,109 @@ export class StoryPanel extends LitElement implements Controller {
   }
 
   /**
-   * The mission bar, top centre above the game's own HUD: title, clock and
-   * objectives with their progress. Tap to fold it to one line.
+   * The mission button, on the left edge half-way down (clear of the game's
+   * top bar and sidebars): the clock and objectives count. It opens the
+   * mission sheet.
    */
   private renderMissionBar(m: StoryMission) {
     const clock = this.clock(m);
     const doneCount = this.done.filter(Boolean).length;
     return html`
-      <div
-        class="fixed z-[1500] left-1/2 -translate-x-1/2 w-[min(94vw,460px)] text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-auto"
-        style="top: max(${this.barTop}px, env(safe-area-inset-top)); background: linear-gradient(180deg, rgba(58,45,24,0.96), rgba(24,19,12,0.96)); font-family: Georgia, serif;"
+      <button
+        class="fixed z-[1500] left-[max(4px,env(safe-area-inset-left))] top-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 w-14 py-2 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_18px_rgba(0,0,0,0.6)] text-amber-50 pointer-events-auto"
+        style="background: linear-gradient(180deg, rgba(58,45,24,0.95), rgba(24,19,12,0.95)); font-family: Georgia, serif;"
+        aria-label="Mission"
+        @click=${() => (this.expanded = !this.expanded)}
       >
-        <div class="flex items-center gap-2 px-3 py-1.5">
-          <button
-            class="flex items-center flex-1 min-w-0 gap-2 text-left"
-            @click=${() => (this.expanded = !this.expanded)}
-          >
-            <span class="text-lg">🎖️</span>
-            <span class="min-w-0">
-              <span
-                class="block text-[10px] leading-tight tracking-[0.2em] uppercase text-amber-400 truncate"
-                >Mission · ${m.date}</span
-              >
-              <span class="block text-sm font-bold leading-tight truncate"
-                >${m.title}</span
-              >
-            </span>
-          </button>
+        <span class="text-xl leading-none">🎖️</span>
+        <span class="font-mono text-xs font-bold text-yellow-300"
+          >${clock.value}</span
+        >
+        <span
+          class="px-1.5 text-[10px] font-bold rounded-full ${
+            doneCount === m.objectives.length ? "bg-green-700" : "bg-amber-800"
+          }"
+          >${doneCount}/${m.objectives.length}</span
+        >
+      </button>
+      ${this.expanded ? this.renderSheet(m, clock) : nothing}
+    `;
+  }
+
+  private renderSheet(
+    m: StoryMission,
+    clock: { label: string; value: string },
+  ) {
+    return html`
+      <div
+        class="fixed inset-0 z-[1550] pointer-events-auto"
+        @click=${() => (this.expanded = false)}
+      ></div>
+      <div
+        class="fixed z-[1600] left-[calc(max(4px,env(safe-area-inset-left))+64px)] top-1/2 -translate-y-1/2 w-[min(calc(100vw-80px),380px)] max-h-[80vh] overflow-y-auto text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.7)] pointer-events-auto"
+        style="background: linear-gradient(180deg, rgba(58,45,24,0.97), rgba(24,19,12,0.97)); font-family: Georgia, serif;"
+      >
+        <div class="flex items-start gap-2 px-3 pt-2 pb-1.5 border-b border-amber-700/50">
+          <div class="flex-1 min-w-0">
+            <div class="text-[10px] tracking-[0.2em] uppercase text-amber-400">
+              Mission · ${m.date}
+            </div>
+            <div class="text-base font-bold leading-tight">${m.title}</div>
+          </div>
           <div class="text-right shrink-0">
-            <div
-              class="text-[10px] leading-tight tracking-widest uppercase text-amber-400"
-            >
+            <div class="text-[10px] tracking-widest uppercase text-amber-400">
               ${clock.label}
             </div>
             <div class="font-mono text-lg font-bold leading-tight text-yellow-300">
               ${clock.value}
             </div>
           </div>
-          <div
-            class="px-2 py-0.5 text-xs font-bold rounded-full shrink-0 ${
-              doneCount === m.objectives.length
-                ? "bg-green-700"
-                : "bg-amber-800"
-            }"
-          >
-            🎯 ${doneCount}/${m.objectives.length}
-          </div>
           <button
-            class="text-xs shrink-0 w-6"
-            aria-label=${this.expanded ? "Replier" : "Déplier"}
-            @click=${() => (this.expanded = !this.expanded)}
+            class="w-7 h-7 text-sm rounded-full hover:bg-white/10 shrink-0"
+            aria-label="Fermer"
+            @click=${() => (this.expanded = false)}
           >
-            ${this.expanded ? "▴" : "▾"}
+            ✕
           </button>
         </div>
-        ${
-          this.expanded
-            ? html`<div class="px-3 pb-2 space-y-1.5 border-t border-amber-700/50 pt-1.5">
-                ${m.objectives.map(
-                  (o, i) => html`<div class="text-xs sm:text-sm">
-                    <div class="flex items-start gap-2">
-                      <span>${this.done[i] ? "✅" : "🎯"}</span>
-                      <span
-                        class="flex-1 ${this.done[i] ? "line-through opacity-60" : ""}"
-                        >${objectiveLabel(o)}</span
-                      >
-                      ${
-                        this.status[i] && !this.done[i]
-                          ? html`<span class="text-amber-300 shrink-0"
-                              >${this.status[i]}</span
-                            >`
-                          : nothing
-                      }
-                    </div>
-                    <div class="h-1.5 mt-1 ml-6 overflow-hidden rounded-full bg-black/50">
-                      <div
-                        class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-amber-600 to-yellow-300"}"
-                        style="width: ${Math.round((this.done[i] ? 1 : (this.progress[i] ?? 0)) * 100)}%"
-                      ></div>
-                    </div>
-                  </div>`,
-                )}
-                <div class="flex items-center justify-between pt-1 text-[11px] text-amber-300/80">
-                  <span>Vous commandez ${m.player.displayName}</span>
-                  <button
-                    class="px-2 py-0.5 rounded bg-amber-800/70 hover:bg-amber-700 text-amber-50"
-                    @click=${() => (this.showBriefing = true)}
-                  >
-                    📜 Briefing
-                  </button>
-                </div>
-              </div>`
-            : nothing
-        }
+        <div class="px-3 py-2 space-y-2">
+          ${m.objectives.map(
+            (o, i) => html`<div class="text-sm">
+              <div class="flex items-start gap-2">
+                <span>${this.done[i] ? "✅" : "🎯"}</span>
+                <span
+                  class="flex-1 ${this.done[i] ? "line-through opacity-60" : ""}"
+                  >${objectiveLabel(o)}</span
+                >
+              </div>
+              ${
+                this.status[i] && !this.done[i]
+                  ? html`<div class="ml-6 text-xs text-amber-300">
+                      ${this.status[i]}
+                    </div>`
+                  : nothing
+              }
+              <div class="h-1.5 mt-1 ml-6 overflow-hidden rounded-full bg-black/50">
+                <div
+                  class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-amber-600 to-yellow-300"}"
+                  style="width: ${Math.round((this.done[i] ? 1 : (this.progress[i] ?? 0)) * 100)}%"
+                ></div>
+              </div>
+            </div>`,
+          )}
+          <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-amber-300/80">
+            <span>Vous commandez ${m.player.displayName}</span>
+            <button
+              class="px-2 py-1 rounded bg-amber-800/70 hover:bg-amber-700 text-amber-50 shrink-0"
+              @click=${() => {
+                this.expanded = false;
+                this.showBriefing = true;
+              }}
+            >
+              📜 Briefing
+            </button>
+          </div>
+        </div>
       </div>
     `;
   }
