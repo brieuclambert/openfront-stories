@@ -47,7 +47,12 @@ export class StoryPanel extends LitElement implements Controller {
   @state() private status: string[] = [];
   @state() private outcome: Outcome | null = null;
   @state() private showIntro = true;
-  @state() private collapsed = false;
+  @state() private expanded = true;
+  @state() private progress: number[] = [];
+  @state() private elapsed = 0;
+  @state() private toast: string | null = null;
+  @state() private showBriefing = false;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   private lastSpawnTick = -1000;
   private everSpawned = false;
@@ -73,6 +78,11 @@ export class StoryPanel extends LitElement implements Controller {
       active.difficulty ?? this.game.config().gameConfig().difficulty;
     if (this.mission === null) return;
     this.done = this.mission.objectives.map(() => false);
+    this.progress = this.mission.objectives.map(() => 0);
+    this.elapsed = 0;
+    this.toast = null;
+    this.showBriefing = false;
+    this.expanded = true;
     this.status = this.mission.objectives.map(() => "");
   }
 
@@ -99,7 +109,13 @@ export class StoryPanel extends LitElement implements Controller {
     const done = m.objectives.map((o, i) =>
       this.done[i] ? true : this.check(o, seconds, settled, i),
     );
+    done.forEach((d, i) => {
+      if (d && !this.done[i]) {
+        this.flash(`Objectif accompli : ${objectiveLabel(m.objectives[i])}`);
+      }
+    });
     this.done = done;
+    this.elapsed = seconds;
 
     if (!me.isAlive() && this.everSpawned && settled) {
       this.finish({ kind: "defeat", seconds });
@@ -128,6 +144,12 @@ export class StoryPanel extends LitElement implements Controller {
     }
   }
 
+  private flash(text: string) {
+    this.toast = text;
+    if (this.toastTimer !== null) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => (this.toast = null), 4500);
+  }
+
   private finish(o: Outcome) {
     this.finished = true;
     if (o.kind === "defeat" && this.mission) recordDefeat(this.mission.id);
@@ -143,6 +165,7 @@ export class StoryPanel extends LitElement implements Controller {
     const me = this.game.myPlayer();
     if (me === null) return false;
     const status = [...this.status];
+    const progress = [...this.progress];
     let ok = false;
     switch (o.kind) {
       case "survive": {
@@ -152,6 +175,7 @@ export class StoryPanel extends LitElement implements Controller {
             ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")} restantes`
             : "";
         ok = left === 0 && me.isAlive();
+        progress[i] = Math.min(1, seconds / (o.minutes * 60));
         break;
       }
       case "territory": {
@@ -165,6 +189,7 @@ export class StoryPanel extends LitElement implements Controller {
         const pct = (100 * tiles) / Math.max(1, this.game.numLandTiles());
         status[i] = `${pct.toFixed(1)} % / ${o.percent} %`;
         ok = pct >= o.percent;
+        progress[i] = Math.min(1, pct / o.percent);
         break;
       }
       case "eliminate": {
@@ -173,10 +198,12 @@ export class StoryPanel extends LitElement implements Controller {
         );
         status[i] = `${o.targets.length - alive.length}/${o.targets.length} éliminés`;
         ok = settled && alive.length === 0;
+        progress[i] = (o.targets.length - alive.length) / o.targets.length;
         break;
       }
     }
     this.status = status;
+    this.progress = progress;
     return ok;
   }
 
@@ -224,47 +251,141 @@ export class StoryPanel extends LitElement implements Controller {
     if (m === null) return nothing;
     return html`
       ${this.outcome ? this.renderOutcome(m, this.outcome) : nothing}
-      ${this.showIntro && !this.outcome ? this.renderIntro(m) : nothing}
-      ${this.renderObjectives(m)}
+      ${
+        (this.showIntro || this.showBriefing) && !this.outcome
+          ? this.renderIntro(m)
+          : nothing
+      }
+      ${this.toast ? this.renderToast(this.toast) : nothing}
+      ${this.outcome ? nothing : this.renderMissionBar(m)}
     `;
   }
 
-  private renderObjectives(m: StoryMission) {
+  private clock(m: StoryMission): { label: string; value: string } {
+    const fmt = (t: number) =>
+      `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    if (this.game.inSpawnPhase()) {
+      return { label: "Déploiement", value: "…" };
+    }
+    const i = m.objectives.findIndex(
+      (o, k) => o.kind === "survive" && !this.done[k],
+    );
+    const o = m.objectives[i];
+    if (o !== undefined && o.kind === "survive") {
+      return {
+        label: "Tenir encore",
+        value: fmt(Math.max(0, o.minutes * 60 - this.elapsed)),
+      };
+    }
+    return { label: "Durée", value: fmt(this.elapsed) };
+  }
+
+  /**
+   * The mission bar, top centre above the game's own HUD: title, clock and
+   * objectives with their progress. Tap to fold it to one line.
+   */
+  private renderMissionBar(m: StoryMission) {
+    const clock = this.clock(m);
+    const doneCount = this.done.filter(Boolean).length;
     return html`
       <div
-        class="fixed z-[60] left-2 top-[72px] sm:top-[84px] max-w-[260px] sm:max-w-[320px] text-amber-50 rounded-lg border border-amber-800/70 shadow-lg pointer-events-auto"
-        style="background: rgba(28,23,16,0.88); font-family: Georgia, serif;"
+        class="fixed z-[1500] left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top)+6px)] w-[min(94vw,460px)] text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-auto"
+        style="background: linear-gradient(180deg, rgba(58,45,24,0.96), rgba(24,19,12,0.96)); font-family: Georgia, serif;"
       >
-        <button
-          class="flex items-center justify-between w-full gap-2 px-3 py-2 text-left"
-          @click=${() => (this.collapsed = !this.collapsed)}
-        >
-          <span class="text-xs tracking-widest uppercase text-amber-400"
-            >🎖️ ${m.title}</span
+        <div class="flex items-center gap-2 px-3 py-1.5">
+          <button
+            class="flex items-center flex-1 min-w-0 gap-2 text-left"
+            @click=${() => (this.expanded = !this.expanded)}
           >
-          <span class="text-xs">${this.collapsed ? "▸" : "▾"}</span>
-        </button>
+            <span class="text-lg">🎖️</span>
+            <span class="min-w-0">
+              <span
+                class="block text-[10px] leading-tight tracking-[0.2em] uppercase text-amber-400 truncate"
+                >Mission · ${m.date}</span
+              >
+              <span class="block text-sm font-bold leading-tight truncate"
+                >${m.title}</span
+              >
+            </span>
+          </button>
+          <div class="text-right shrink-0">
+            <div
+              class="text-[10px] leading-tight tracking-widest uppercase text-amber-400"
+            >
+              ${clock.label}
+            </div>
+            <div class="font-mono text-lg font-bold leading-tight text-yellow-300">
+              ${clock.value}
+            </div>
+          </div>
+          <div
+            class="px-2 py-0.5 text-xs font-bold rounded-full shrink-0 ${
+              doneCount === m.objectives.length
+                ? "bg-green-700"
+                : "bg-amber-800"
+            }"
+          >
+            🎯 ${doneCount}/${m.objectives.length}
+          </div>
+          <button
+            class="text-xs shrink-0 w-6"
+            aria-label=${this.expanded ? "Replier" : "Déplier"}
+            @click=${() => (this.expanded = !this.expanded)}
+          >
+            ${this.expanded ? "▴" : "▾"}
+          </button>
+        </div>
         ${
-          this.collapsed
-            ? nothing
-            : html`<ul class="px-3 pb-2 space-y-1 text-xs sm:text-sm">
+          this.expanded
+            ? html`<div class="px-3 pb-2 space-y-1.5 border-t border-amber-700/50 pt-1.5">
                 ${m.objectives.map(
-                  (o, i) => html`<li class="flex gap-2">
-                    <span>${this.done[i] ? "✅" : "⬜"}</span>
-                    <span class=${this.done[i] ? "line-through opacity-60" : ""}>
-                      ${objectiveLabel(o)}
+                  (o, i) => html`<div class="text-xs sm:text-sm">
+                    <div class="flex items-start gap-2">
+                      <span>${this.done[i] ? "✅" : "🎯"}</span>
+                      <span
+                        class="flex-1 ${this.done[i] ? "line-through opacity-60" : ""}"
+                        >${objectiveLabel(o)}</span
+                      >
                       ${
                         this.status[i] && !this.done[i]
-                          ? html`<span class="block text-amber-300/80"
+                          ? html`<span class="text-amber-300 shrink-0"
                               >${this.status[i]}</span
                             >`
                           : nothing
                       }
-                    </span>
-                  </li>`,
+                    </div>
+                    <div class="h-1.5 mt-1 ml-6 overflow-hidden rounded-full bg-black/50">
+                      <div
+                        class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-amber-600 to-yellow-300"}"
+                        style="width: ${Math.round((this.done[i] ? 1 : (this.progress[i] ?? 0)) * 100)}%"
+                      ></div>
+                    </div>
+                  </div>`,
                 )}
-              </ul>`
+                <div class="flex items-center justify-between pt-1 text-[11px] text-amber-300/80">
+                  <span>Vous commandez ${m.player.displayName}</span>
+                  <button
+                    class="px-2 py-0.5 rounded bg-amber-800/70 hover:bg-amber-700 text-amber-50"
+                    @click=${() => (this.showBriefing = true)}
+                  >
+                    📜 Briefing
+                  </button>
+                </div>
+              </div>`
+            : nothing
         }
+      </div>
+    `;
+  }
+
+  private renderToast(text: string) {
+    return html`
+      <div
+        class="fixed z-[1600] left-1/2 -translate-x-1/2 top-[28%] px-5 py-3 text-center rounded-xl border-2 border-yellow-400 shadow-2xl text-yellow-100 font-bold pointer-events-none"
+        style="background: rgba(40,30,10,0.95); font-family: Georgia, serif;"
+      >
+        <div class="text-2xl">🏅</div>
+        ${text}
       </div>
     `;
   }
@@ -272,18 +393,30 @@ export class StoryPanel extends LitElement implements Controller {
   private renderIntro(m: StoryMission) {
     return html`
       <div
-        class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 pointer-events-auto"
-        @click=${() => (this.showIntro = false)}
+        class="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/60 pointer-events-auto"
+        @click=${() => {
+          this.showIntro = false;
+          this.showBriefing = false;
+        }}
       >
         <div
-          class="max-w-lg p-6 text-center rounded-xl border border-amber-700 shadow-2xl text-amber-50"
+          class="max-w-lg max-h-[90vh] overflow-y-auto p-6 text-center rounded-xl border border-amber-700 shadow-2xl text-amber-50"
           style="background: radial-gradient(ellipse at top, #3b2f1e, #120e09); font-family: Georgia, serif;"
         >
           <div class="text-xs tracking-[0.3em] uppercase text-amber-400">
             ${m.date} · ${m.location}
           </div>
           <h2 class="mt-1 text-3xl font-bold">${m.title}</h2>
-          <p class="mt-3 text-amber-100/90">${m.briefing[m.briefing.length - 1]}</p>
+          ${
+            this.showBriefing
+              ? m.briefing.map(
+                  (para) =>
+                    html`<p class="mt-3 text-left text-amber-100/90">${para}</p>`,
+                )
+              : html`<p class="mt-3 text-amber-100/90">
+                  ${m.briefing[m.briefing.length - 1]}
+                </p>`
+          }
           <ul class="mt-4 space-y-1 text-left">
             ${m.objectives.map(
               (o) => html`<li>🎯 ${objectiveLabel(o)}</li>`,
@@ -296,7 +429,7 @@ export class StoryPanel extends LitElement implements Controller {
           <button
             class="px-6 py-2 mt-5 font-bold tracking-wider uppercase rounded bg-red-800 hover:bg-red-700"
           >
-            À vos ordres
+            ${this.showBriefing ? "Reprendre" : "À vos ordres"}
           </button>
         </div>
       </div>
