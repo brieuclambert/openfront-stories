@@ -66,10 +66,17 @@ export class StoryModeModal extends LitElement {
 
   show(missionId?: string) {
     this.progress = loadProgress();
+    // A mission id opens its briefing; a campaign id, or nothing, opens the
+    // mission list (on that campaign).
     const found = missionId ? findMission(missionId) : null;
+    const campaign = CAMPAIGNS.find((c) => c.id === missionId);
+    this.tab = "campaigns";
     if (found) {
       this.campaignId = found.campaign.id;
       this.missionId = found.mission.id;
+    } else {
+      this.missionId = null;
+      if (campaign) this.campaignId = campaign.id;
     }
     this.open = true;
     document.body.style.overflow = "hidden";
@@ -460,6 +467,27 @@ export class StoryModeModal extends LitElement {
         >
           ▶ Lancer la mission
         </button>
+        ${
+          this.progress.missions[m.id]
+            ? html`<button
+                class="block mx-auto text-xs underline text-amber-300/60 hover:text-amber-200"
+                @click=${() => {
+                  if (
+                    confirm(
+                      "Annuler la victoire sur cette mission ? Elle redeviendra à accomplir (l'XP et la médaille obtenues sont conservées).",
+                    )
+                  ) {
+                    const p = loadProgress();
+                    delete p.missions[m.id];
+                    saveProgress(p);
+                    this.progress = p;
+                  }
+                }}
+              >
+                Marquer comme non accomplie
+              </button>`
+            : nothing
+        }
       </div>
     `;
   }

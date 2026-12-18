@@ -299,6 +299,14 @@ export class GameView implements GameLike {
     }
     if (gu.updates[GameUpdateType.Win].length > 0) {
       this._gameOver = true;
+      const win = gu.updates[GameUpdateType.Win][0] as
+        | { winner?: unknown }
+        | undefined;
+      const w = win?.winner;
+      if (Array.isArray(w) && typeof w[1] === "string") {
+        this._winnerKind = String(w[0]);
+        this._winnerId = w[1];
+      }
     }
 
     const myDisplayName = formatPlayerDisplayName(
@@ -889,6 +897,14 @@ export class GameView implements GameLike {
   private _gameOver = false;
   gameOver(): boolean {
     return this._gameOver;
+  }
+  // The Win update's winner: its kind ("player", "team", "nation") and the
+  // player id or team name; null until the game is decided.
+  private _winnerKind: string | null = null;
+  private _winnerId: string | null = null;
+  winner(): { kind: string; id: string } | null {
+    if (this._winnerKind === null || this._winnerId === null) return null;
+    return { kind: this._winnerKind, id: this._winnerId };
   }
 
   inSpawnPhase(): boolean {

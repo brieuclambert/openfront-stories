@@ -133,7 +133,14 @@ export class StoryPanel extends LitElement implements Controller {
     if (this.game.gameOver()) {
       // The engine decided the game: our side outlasted or outgrew every
       // other, or lost.
-      if (me.isAlive()) {
+      // Ours only if the engine named our side (or us) the winner.
+      const w = this.game.winner();
+      const ourWin =
+        me.isAlive() &&
+        w !== null &&
+        ((w.kind === "team" && w.id === me.team()) ||
+          (w.kind === "player" && w.id === me.id()));
+      if (ourWin) {
         this.finish({
           kind: "victory",
           result: recordVictory(m.id, seconds, this.difficulty),

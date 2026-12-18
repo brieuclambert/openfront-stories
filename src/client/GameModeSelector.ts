@@ -992,6 +992,14 @@ export class GameModeSelector extends LitElement {
             >
               <span aria-hidden="true">▶</span> ${cta}
             </button>
+            <button
+              data-story-missions
+              class="war-chip mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 py-2 text-sm"
+              ?disabled=${disabled}
+              @click=${() => this.openStoryMode()}
+            >
+              <span aria-hidden="true">📋</span> Liste des missions
+            </button>
           </div>
         </div>
         <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
@@ -1105,9 +1113,8 @@ export class GameModeSelector extends LitElement {
     const count = campaign.missions.length;
     const won = campaignDone(p, campaign.id);
     const percent = count > 0 ? Math.round((won / count) * 100) : 0;
-    // Opens the campaign on its next mission, or its first once it is won.
-    const target =
-      this.nextMission(p, [campaign])?.mission.id ?? campaign.missions[0]?.id;
+    // Opens the campaign's mission list.
+    const target = campaign.id;
     return html`
       <button
         data-story-campaign=${campaign.id}
