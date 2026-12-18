@@ -48,6 +48,9 @@ export class StoryPanel extends LitElement implements Controller {
   @state() private outcome: Outcome | null = null;
   @state() private showIntro = true;
   @state() private expanded = true;
+  /** Where the bar sits: just under the game's own top HUD. */
+  @state() private barTop = 6;
+  private measureTicks = 0;
   @state() private progress: number[] = [];
   @state() private elapsed = 0;
   @state() private toast: string | null = null;
@@ -82,7 +85,8 @@ export class StoryPanel extends LitElement implements Controller {
     this.elapsed = 0;
     this.toast = null;
     this.showBriefing = false;
-    this.expanded = true;
+    this.expanded = window.innerWidth >= 640;
+    this.measureTicks = 0;
     this.status = this.mission.objectives.map(() => "");
   }
 
@@ -93,6 +97,7 @@ export class StoryPanel extends LitElement implements Controller {
   tick() {
     const m = this.mission;
     if (m === null || this.finished) return;
+    if (this.measureTicks++ % 4 === 0) this.placeBar();
     const me = this.game.myPlayer();
 
     if (this.game.inSpawnPhase()) {
@@ -142,6 +147,41 @@ export class StoryPanel extends LitElement implements Controller {
         this.finish({ kind: "defeat", seconds });
       }
     }
+  }
+
+  /**
+   * Finds the first height, down the top of the screen, where the bar's
+   * width is free of the game's HUD panels (the bars and sidebars at the
+   * top), so the bar never covers gold, troops or buttons.
+   */
+  private placeBar() {
+    const w = Math.min(window.innerWidth * 0.94, 460);
+    const cx = window.innerWidth / 2;
+    const xs = [cx - w / 2 + 4, cx - w / 4, cx, cx + w / 4, cx + w / 2 - 4];
+    const blocked = (y: number) =>
+      xs.some((x) =>
+        document.elementsFromPoint(x, y).some((el) => {
+          if (this.contains(el)) return false;
+          const tag = el.tagName;
+          if (tag === "HTML" || tag === "BODY" || tag === "CANVAS") {
+            return false;
+          }
+          if (el.id === "game-input-overlay") return false;
+          const r = el.getBoundingClientRect();
+          // Full-screen layers aren't panels.
+          return r.height < window.innerHeight * 0.9;
+        }),
+      );
+    const limit = window.innerHeight * 0.4;
+    let top = 6;
+    for (let y = 2; y < limit; y += 6) {
+      if (!blocked(y)) {
+        top = y === 2 ? 6 : y + 4;
+        break;
+      }
+      top = y + 10;
+    }
+    if (top !== this.barTop) this.barTop = top;
   }
 
   private flash(text: string) {
@@ -289,8 +329,8 @@ export class StoryPanel extends LitElement implements Controller {
     const doneCount = this.done.filter(Boolean).length;
     return html`
       <div
-        class="fixed z-[1500] left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top)+6px)] w-[min(94vw,460px)] text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-auto"
-        style="background: linear-gradient(180deg, rgba(58,45,24,0.96), rgba(24,19,12,0.96)); font-family: Georgia, serif;"
+        class="fixed z-[1500] left-1/2 -translate-x-1/2 w-[min(94vw,460px)] text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-auto"
+        style="top: max(${this.barTop}px, env(safe-area-inset-top)); background: linear-gradient(180deg, rgba(58,45,24,0.96), rgba(24,19,12,0.96)); font-family: Georgia, serif;"
       >
         <div class="flex items-center gap-2 px-3 py-1.5">
           <button

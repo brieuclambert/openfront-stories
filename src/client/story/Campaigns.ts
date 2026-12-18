@@ -144,8 +144,8 @@ const ww2: StoryCampaign = {
       location: "Afrique du Nord",
       briefing: [
         "Les États-Unis sont entrés en guerre. Première grande opération anglo-américaine : débarquer au Maroc et en Algérie, puis prendre en tenaille l'Afrika Korps de Rommel, déjà repoussé à El Alamein par la 8e Armée.",
-        "Promu capitaine, vous êtes détaché comme officier de liaison auprès du corps expéditionnaire. Les troupes de Vichy hésitent encore : elles combattront peut-être.",
-        "Débarquez, sécurisez l'Afrique du Nord et chassez l'Axe du continent africain.",
+        "Promu capitaine, vous êtes détaché comme officier de liaison auprès du corps expéditionnaire. Après trois jours de combats, l'armée d'Afrique de Vichy se rallie aux Alliés : à Alger, l'amiral Darlan a signé le cessez-le-feu. Mais l'Axe a déjà fait débarquer ses troupes en Tunisie.",
+        "Avec l'armée d'Afrique ralliée et la 8e Armée qui arrive d'Égypte, prenez l'Axe en tenaille : écrasez la tête de pont de Tunisie et l'Afrika Korps.",
       ],
       debrief:
         "Tunis est tombée. 250 000 soldats de l'Axe se rendent. L'Afrique est libérée, et la route de l'Italie est ouverte.",
@@ -162,7 +162,7 @@ const ww2: StoryCampaign = {
         { name: "Scotland", displayName: "Écosse", team: "Blue" },
         { name: "Egypt", displayName: "8e Armée britannique", team: "Blue" },
         { name: "Israel", displayName: "Palestine mandataire", team: "Blue" },
-        { name: "Algeria", displayName: "Algérie (Vichy)", team: "Red" },
+        { name: "Algeria", displayName: "Armée d'Afrique (ralliée)", team: "Blue" },
         { name: "Tunisia", displayName: "Tunisie (Axe)", team: "Red" },
         { name: "Libya", displayName: "Afrika Korps", team: "Red" },
         { name: "Italy", displayName: "Italie fasciste", team: "Red" },
@@ -174,7 +174,7 @@ const ww2: StoryCampaign = {
       objectives: [
         {
           kind: "eliminate",
-          targets: ["Algérie (Vichy)", "Tunisie (Axe)", "Afrika Korps"],
+          targets: ["Tunisie (Axe)", "Afrika Korps"],
         },
       ],
       xp: 250,
@@ -221,7 +221,7 @@ const ww2: StoryCampaign = {
         { name: "Türkiye", displayName: "Turquie", team: "Yellow" },
         { name: "Sweden", displayName: "Suède", team: "Yellow" },
       ],
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         { kind: "survive", minutes: 10 },
         { kind: "eliminate", targets: ["Roumanie", "Ukraine occupée"] },
