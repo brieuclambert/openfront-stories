@@ -599,7 +599,125 @@ const vietnam: StoryCampaign = {
   ],
 };
 
-export const CAMPAIGNS: StoryCampaign[] = [ww2, korea, vietnam];
+// Squad operations: scenarios made for two players on voice, with no roles
+// handed out: the pair settles who does what.
+const SQUAD_SIDES = { Blue: "Escouade", Red: "Coalition ennemie" };
+
+const squad: StoryCampaign = {
+  id: "squad",
+  title: "Opérations d'escouade",
+  period: "À deux",
+  emblem: "👥",
+  summary:
+    "Des scénarios pensés pour deux joueurs en vocal : un pays, deux commandants, une coalition entière en face. Défendre, percer, survivre : à vous de vous répartir le travail.",
+  missions: [
+    {
+      id: "squad-1-hold",
+      title: "Tenir la ligne",
+      date: "Défensif",
+      location: "France",
+      briefing: [
+        "Une coalition a déclaré la guerre à la France. Les armées voisines se massent sur toutes les frontières à la fois : Manche, Rhin, Alpes et Pyrénées.",
+        "Vous êtes deux à commander. Il y a trop de fronts pour un seul : parlez-vous, décidez qui tient quoi, qui construit et qui envoie des renforts.",
+        "Tenez quinze minutes sans perdre le pays. Le temps joue pour vous : chaque minute de résistance use l'ennemi.",
+      ],
+      debrief:
+        "La ligne a tenu. La coalition s'est épuisée sur vos défenses. Le prochain front vous attend.",
+      map: GameMapType.Europe,
+      player: { nation: "France", displayName: "France", spawn: [1087, 983] },
+      humanTeam: "Blue",
+      sides: SQUAD_SIDES,
+      nations: [
+        { name: "Germany", displayName: "Allemagne", team: "Red" },
+        { name: "Belgium", displayName: "Belgique", team: "Red" },
+        { name: "Netherlands", displayName: "Pays-Bas", team: "Red" },
+        { name: "Switzerland", displayName: "Suisse", team: "Red" },
+        { name: "Italy", displayName: "Italie", team: "Red" },
+        { name: "Spain", displayName: "Espagne", team: "Red" },
+        { name: "England", displayName: "Angleterre", team: "Red" },
+        { name: "Andorra", displayName: "Andorre", team: "Red" },
+        { name: "Monaco", team: "Red" },
+      ],
+      difficulty: Difficulty.Medium,
+      objectives: [
+        { kind: "survive", minutes: 15 },
+        { kind: "territory", percent: 5 },
+      ],
+      xp: 200,
+      medal: { id: "squad-hold", name: "Insigne de la Ligne", icon: "🛡️" },
+      disabledUnits: NO_NUKES,
+    },
+    {
+      id: "squad-2-breakthrough",
+      title: "La Percée",
+      date: "Offensif",
+      location: "Europe centrale",
+      briefing: [
+        "La Pologne est prise en étau entre deux puissances. Attendre, c'est mourir : il faut frapper la première.",
+        "Deux cibles : l'Allemagne à l'ouest et la Tchéquie au sud. Les attaquer en même temps ou l'une après l'autre ? C'est à vous de voir.",
+        "Éliminez-les toutes les deux pour briser l'encerclement.",
+      ],
+      debrief:
+        "L'étau est brisé. Deux puissances sont tombées sous vos coups conjugués.",
+      map: GameMapType.Europe,
+      player: { nation: "Poland", displayName: "Pologne", spawn: [1751, 772] },
+      humanTeam: "Blue",
+      sides: SQUAD_SIDES,
+      nations: [
+        { name: "Germany", displayName: "Allemagne", team: "Red" },
+        { name: "Czechia", displayName: "Tchéquie", team: "Red" },
+        { name: "Austria", displayName: "Autriche", team: "Red" },
+        { name: "Slovakia", displayName: "Slovaquie", team: "Red" },
+        { name: "Lithuania", displayName: "Lituanie", team: "Red" },
+        { name: "Denmark", displayName: "Danemark", team: "Red" },
+      ],
+      difficulty: Difficulty.Medium,
+      objectives: [{ kind: "eliminate", targets: ["Allemagne", "Tchéquie"] }],
+      xp: 250,
+      medal: { id: "squad-breakthrough", name: "Croix de la Percée", icon: "⚔️" },
+      disabledUnits: NO_NUKES,
+    },
+    {
+      id: "squad-3-surrounded",
+      title: "Encerclés",
+      date: "Survie",
+      location: "Alpes",
+      briefing: [
+        "Toute l'Europe s'est liguée contre un petit pays de montagnes. Il n'y a nulle part où reculer.",
+        "Vingt minutes. Tenez vingt minutes face à tout un continent.",
+        "Ce scénario est fait pour les escouades rodées : il ne pardonne pas un front oublié.",
+      ],
+      debrief:
+        "Vingt minutes contre tout un continent. Les montagnes, et votre escouade, ont tenu.",
+      map: GameMapType.Europe,
+      player: {
+        nation: "Switzerland",
+        displayName: "Suisse",
+        spawn: [1339, 997],
+      },
+      humanTeam: "Blue",
+      sides: SQUAD_SIDES,
+      nations: [
+        { name: "France", team: "Red" },
+        { name: "Germany", displayName: "Allemagne", team: "Red" },
+        { name: "Italy", displayName: "Italie", team: "Red" },
+        { name: "Austria", displayName: "Autriche", team: "Red" },
+        { name: "Belgium", displayName: "Belgique", team: "Red" },
+        { name: "Netherlands", displayName: "Pays-Bas", team: "Red" },
+        { name: "Czechia", displayName: "Tchéquie", team: "Red" },
+        { name: "Croatia", displayName: "Croatie", team: "Red" },
+        { name: "Monaco", team: "Red" },
+      ],
+      difficulty: Difficulty.Hard,
+      objectives: [{ kind: "survive", minutes: 20 }],
+      xp: 400,
+      medal: { id: "squad-surrounded", name: "Edelweiss d'escouade", icon: "🏔️" },
+      disabledUnits: NO_NUKES,
+    },
+  ],
+};
+
+export const CAMPAIGNS: StoryCampaign[] = [squad, ww2, korea, vietnam];
 
 export function findMission(
   id: string,
