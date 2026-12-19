@@ -107,6 +107,10 @@ RUN <<'EOF' tee /usr/local/bin/start.sh
 # Generate the create-game nginx upstream from NUM_WORKERS before nginx starts.
 /usr/local/bin/generate-nginx-upstream.sh
 
+# Only conf.d/default.conf may define the default server (the image drops
+# Debian's sites-enabled/default at build; make sure it is gone at start).
+rm -f /etc/nginx/sites-enabled/default
+
 # Player data (story progress) lives on a mounted volume, owned by root when
 # mounted: hand it to the node user the server runs as.
 if [ -n "$DATA_DIR" ]; then
