@@ -72,25 +72,6 @@ const NO_NUKES: UnitType[] = [
 
 const WW2_SIDES = { Blue: "Alliés", Red: "Axe", Yellow: "Neutres" };
 
-// The occupied West, as most WW2 missions have it.
-const OCCUPIED_WEST: (StoryNation & { team: StorySide })[] = [
-  { name: "Germany", displayName: "Reich allemand", team: "Red" },
-  { name: "Austria", displayName: "Ostmark", team: "Red" },
-  { name: "Czechia", displayName: "Protectorat de Bohême", team: "Red" },
-  { name: "Netherlands", displayName: "Pays-Bas occupés", team: "Red" },
-  { name: "Belgium", displayName: "Belgique occupée", team: "Red" },
-  { name: "Denmark", displayName: "Danemark occupé", team: "Red" },
-  { name: "Norway", displayName: "Norvège occupée", team: "Red" },
-];
-
-const WW2_NEUTRALS: (StoryNation & { team: StorySide })[] = [
-  { name: "Spain", displayName: "Espagne franquiste", team: "Yellow" },
-  { name: "Portugal", team: "Yellow" },
-  { name: "Switzerland", displayName: "Suisse", team: "Yellow" },
-  { name: "Sweden", displayName: "Suède", team: "Yellow" },
-  { name: "Türkiye", displayName: "Turquie", team: "Yellow" },
-];
-
 const ww2: StoryCampaign = {
   id: "ww2",
   title: "Seconde Guerre mondiale",
