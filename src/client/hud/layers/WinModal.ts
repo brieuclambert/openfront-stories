@@ -1357,6 +1357,8 @@ export class WinModal extends LitElement implements Controller {
     void gamePortal.gameplayStop();
     // The onboarding tutorial ends on its own card (OnboardingOverlay).
     if (this.game.config().gameConfig().tutorial === true) return;
+    // A campaign mission ends on its own debrief (StoryPanel), which says why.
+    if (this.game.config().gameConfig().story?.missionId !== undefined) return;
     this.requeueMode = requeueModeForGame(this.game.config().gameConfig());
     this.stats = stats ? this.statsNow() : null;
     this.isVisible = true;
