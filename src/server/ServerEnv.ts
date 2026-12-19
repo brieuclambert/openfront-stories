@@ -85,6 +85,24 @@ export class ServerEnv {
     if (!v) return undefined;
     return v;
   }
+  // Discord sign-in on this server (DiscordAuth.ts). Unset turns it off.
+  static discordClientId(): string | undefined {
+    const v = process.env.DISCORD_CLIENT_ID;
+    if (!v) return undefined;
+    return v;
+  }
+  static discordClientSecret(): string | undefined {
+    const v = process.env.DISCORD_CLIENT_SECRET;
+    if (!v) return undefined;
+    return v;
+  }
+  // The exact redirect registered on the Discord app; by default this
+  // server's own /auth/discord/callback, as the browser reached it.
+  static discordRedirectUri(): string | undefined {
+    const v = process.env.DISCORD_REDIRECT_URI;
+    if (!v) return undefined;
+    return v;
+  }
   static jwtAudience(): string {
     const v = process.env.DOMAIN;
     if (!v) {

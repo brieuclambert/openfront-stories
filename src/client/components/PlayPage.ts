@@ -2,6 +2,7 @@ import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { brandTitle } from "./BrandTitle";
 import "./CosmeticBackground";
+import "./DiscordSignIn";
 import "./NavAccountMenu";
 import "./NavUtilityIcons";
 
@@ -104,6 +105,7 @@ export class PlayPage extends LitElement {
                 <username-input
                   class="flex-1 min-w-0 h-10 sm:h-[50px] sm:compact:h-[38px]"
                 ></username-input>
+                <discord-sign-in></discord-sign-in>
               </div>
             </div>
           </div>

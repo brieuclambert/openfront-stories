@@ -15,6 +15,7 @@ import {
   sendCheckin,
 } from "./ClusterCheckin";
 import { getDescriptor } from "./DesktopRelease";
+import { registerDiscordAuth } from "./DiscordAuth";
 import {
   coordinatorUrl,
   LobbyCoordinatorClient,
@@ -146,6 +147,9 @@ app.get(
     );
   },
 );
+
+// Discord sign-in (the fork's own; see DiscordAuth.ts).
+registerDiscordAuth(app);
 
 app.use("/api", (_req, res, next) => {
   setNoStoreHeaders(res);
