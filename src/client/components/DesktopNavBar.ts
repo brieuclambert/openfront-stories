@@ -61,7 +61,7 @@ export class DesktopNavBar extends LitElement {
           <div class="flex items-center">${brandTitle("nav")}</div>
           <div
             id="game-version"
-            class="l-header__highlightText text-center"
+            class="hidden l-header__highlightText text-center"
           ></div>
         </div>
         <button

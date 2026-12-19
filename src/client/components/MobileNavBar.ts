@@ -82,7 +82,7 @@ export class MobileNavBar extends LitElement {
             ${brandTitle("nav")}
             <div
               id="game-version"
-              class="l-header__highlightText text-center"
+              class="hidden l-header__highlightText text-center"
             ></div>
           </div>
         </div>

@@ -941,9 +941,6 @@ export class GameModeSelector extends LitElement {
           class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-6"
         >
           <div class="flex flex-col gap-3 min-w-0">
-            <p class="war-eyebrow text-xs sm:text-sm font-bold">
-              Campagne · solo ou à deux
-            </p>
             ${
               character === null
                 ? this.renderStoryTeaser()

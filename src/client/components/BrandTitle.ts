@@ -2,7 +2,6 @@ import { html, type TemplateResult } from "lit";
 
 /** The fork's name, shown where the OpenFront logo used to be. */
 export const BRAND_NAME = "Overfront";
-export const BRAND_SUBTITLE = "à deux contre tous";
 
 /**
  * Text title for the nav bars and the phone's top bar (styled in
@@ -11,13 +10,11 @@ export const BRAND_SUBTITLE = "à deux contre tous";
  */
 export function brandTitle(size: "bar" | "nav" = "nav"): TemplateResult {
   const title = size === "bar" ? "text-[15px]" : "text-2xl";
-  const sub = size === "bar" ? "text-[9px]" : "text-xs";
   return html`<span
     class="war-brand war-brand-${size} flex flex-col items-center gap-0.5 select-none"
     role="img"
-    aria-label="${BRAND_NAME} (${BRAND_SUBTITLE})"
+    aria-label="${BRAND_NAME}"
   >
     <span class="war-brand-title ${title}">${BRAND_NAME}</span>
-    <span class="war-brand-sub ${sub}">${BRAND_SUBTITLE}</span>
   </span>`;
 }
