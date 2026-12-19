@@ -93,7 +93,6 @@ export function registerDiscordAuth(app: express.Express): void {
     url.searchParams.set("scope", "identify");
     url.searchParams.set("redirect_uri", redirectUri(req));
     url.searchParams.set("state", state);
-    url.searchParams.set("prompt", "none");
     res.redirect(url.toString());
   });
 
