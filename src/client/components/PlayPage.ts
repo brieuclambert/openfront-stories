@@ -66,7 +66,7 @@ export class PlayPage extends LitElement {
               class="col-start-3 justify-self-end shrink-0 flex items-center gap-0.5"
             >
               <nav-utility-icons size="mobile"></nav-utility-icons>
-              <nav-account-menu variant="mobile"></nav-account-menu>
+              <nav-account-menu class="hidden" variant="mobile"></nav-account-menu>
             </div>
           </div>
           <div
@@ -105,7 +105,7 @@ export class PlayPage extends LitElement {
                 <username-input
                   class="flex-1 min-w-0 h-10 sm:h-[50px] sm:compact:h-[38px]"
                 ></username-input>
-                <discord-sign-in></discord-sign-in>
+                <discord-sign-in class="lg:hidden"></discord-sign-in>
               </div>
             </div>
           </div>

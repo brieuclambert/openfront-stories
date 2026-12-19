@@ -2,6 +2,7 @@ import { LitElement, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { featureSeen } from "../NewFeatures";
 import { brandTitle } from "./BrandTitle";
+import "./DiscordSignIn";
 import "./NavAccountMenu";
 import { FeatureSeenController, newBadge } from "./NewBadge";
 import "./NavUtilityIcons";
@@ -100,7 +101,10 @@ export class DesktopNavBar extends LitElement {
              item list. -->
         <div class="flex items-center gap-1 pl-5 ml-1 border-l border-white/10">
           <nav-utility-icons size="desktop"></nav-utility-icons>
-          <nav-account-menu variant="desktop"></nav-account-menu>
+          <!-- Discord is the only sign-in on this fork; the stock account
+               menu stays in the DOM (its updaters look it up) but hidden. -->
+          <nav-account-menu class="hidden" variant="desktop"></nav-account-menu>
+          <discord-sign-in></discord-sign-in>
         </div>
         <div
           class="christmas-lights-strip absolute left-0 right-0 top-full h-0 overflow-visible pointer-events-none"

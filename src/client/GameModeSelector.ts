@@ -9,8 +9,6 @@ import {
   canJoinTrustedLobby,
   lobbyCard,
   mapAspectRatios,
-  trustLockIcon,
-  trustRequiredDialog,
   viewerIsSignedIn,
   viewerIsTrusted,
 } from "./components/LobbyCard";
@@ -66,8 +64,6 @@ import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
 import {
   calculateServerTimeOffset,
-  getGameModeLabel,
-  getGamesPlayed,
   getSecondsUntilServerTimestamp,
   reloadForUpdate,
   renderDuration,
@@ -76,18 +72,9 @@ import {
 } from "./Utils";
 import { isReplayShellHost } from "./VersionedReplay";
 
-const PRIMARY_ACTION =
-  "bg-malibu-blue hover:bg-aquarius active:bg-malibu-blue/80 text-white hover:scale-y-105 hover:scale-x-[1.01]";
 const SECONDARY_ACTION =
   "bg-surface hover:brightness-[1.08] active:brightness-[0.95] text-white hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]";
 const DISABLED = "opacity-50 cursor-not-allowed pointer-events-none";
-/** Tutorial card: the panel's gold, dark text for contrast. */
-const TUTORIAL_ACTION =
-  "bg-cyber-yellow hover:bg-yellow-300 active:bg-cyber-yellow/80 text-gray-900 hover:scale-y-105 hover:scale-x-[1.01]";
-
-/** The Tutorial card shows beside Solo until the player has played this many games. */
-const TUTORIAL_CARD_MAX_GAMES = 5;
-
 /**
  * THE REACHABILITY RULE (OPE-439). Stated once, here; every other call site
  * in this feature points back at this comment rather than restating it.
@@ -478,6 +465,8 @@ export class GameModeSelector extends LitElement {
     this.refreshStory();
     document.addEventListener("visibilitychange", this.onVisibilityChange);
     document.addEventListener("menu-restored", this.refreshStory);
+    // The server's copy merged in (story/ProgressSync.ts).
+    document.addEventListener("story-progress-synced", this.refreshStory);
     document.addEventListener("click", this.refreshStory);
     window.addEventListener("focus", this.refreshStory);
     // Pick up the current value in case username-input validated before us.
@@ -518,6 +507,7 @@ export class GameModeSelector extends LitElement {
     document.removeEventListener("menu-restored", this.onLeaveLobby);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     document.removeEventListener("menu-restored", this.refreshStory);
+    document.removeEventListener("story-progress-synced", this.refreshStory);
     document.removeEventListener("click", this.refreshStory);
     window.removeEventListener("focus", this.refreshStory);
     super.disconnectedCallback();
@@ -733,152 +723,21 @@ export class GameModeSelector extends LitElement {
   }
 
   render() {
-    const ffa = this.lobbies?.games?.["ffa"]?.[0];
-    const teams = this.lobbies?.games?.["team"]?.[0];
-    const special = this.lobbies?.games?.["special"]?.[0];
-    // A lone secondary card takes both of the column's card rows.
-    const cardRows =
-      teams && special
-        ? { special: "sm:row-start-2", teams: "sm:row-start-3" }
-        : {
-            special: "sm:row-start-2 sm:row-span-2",
-            teams: "sm:row-start-2 sm:row-span-2",
-          };
-
-    // DOM is in phone order; sm+ places the same elements onto a grid and
-    // reading-flow keeps focus order following the rows (Chromium only).
-    // Row 1 is the campaign (the fork's centrepiece), rows 2-3 the quick
-    // actions, row 4 the public lobbies: FFA on the left, the upcoming column
-    // (heading, teams, special) on the right.
+    // The campaign is the homepage; a free solo game stays one tap away.
+    // (No public lobbies, quick play or ranked on this fork.)
     return html`
       <div
-        class="flex flex-col gap-4 sm:compact:gap-3 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0 sm:grid sm:grid-cols-[2fr_1fr] sm:grid-rows-[auto_auto_auto_minmax(16rem,34vh)] sm:[reading-flow:grid-rows]"
+        class="flex flex-col gap-4 sm:compact:gap-3 w-full px-4 pb-4 mx-auto sm:px-0 sm:pb-0"
       >
         ${this.renderCampaignHero()}
-
-        <div
-          class="flex gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-2"
-        >
-          <div class="flex-[2]">
-            ${this.renderSmallActionCard(
-              "solo",
-              translateText("main.solo"),
-              this.openSinglePlayerModal,
-              PRIMARY_ACTION,
-            )}
-          </div>
-          ${
-            getGamesPlayed() < TUTORIAL_CARD_MAX_GAMES
-              ? html`<div class="flex-1">
-                  ${this.renderSmallActionCard(
-                    "tutorial",
-                    translateText("main.tutorial"),
-                    this.startTutorial,
-                    TUTORIAL_ACTION,
-                  )}
-                </div>`
-              : nothing
-          }
-        </div>
-        <div
-          class="grid grid-cols-3 gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-3"
-        >
+        <div class="h-12">
           ${this.renderSmallActionCard(
-            "create-lobby",
-            translateText("main.create"),
-            this.openHostLobby,
+            "solo",
+            "Partie libre (solo)",
+            this.openSinglePlayerModal,
             SECONDARY_ACTION,
-            undefined,
-            true,
-          )}
-          ${this.renderSmallActionCard(
-            "ranked",
-            translateText("mode_selector.ranked_title"),
-            this.openRankedMenu,
-            SECONDARY_ACTION,
-            undefined,
-            true,
-            // Ranked admits trusted accounts only. A trusted viewer gets the
-            // green open lock; anyone else meets the red locks and the trust
-            // popup inside the ranked modal. Small, so it clears the label on
-            // narrow (mobile) buttons.
-            this.viewerTrusted
-              ? trustLockIcon(true, {
-                  tooltipTitle: translateText(
-                    "mode_selector.ranked_trust_tooltip_title",
-                  ),
-                  position: "top-1 right-1",
-                  small: true,
-                })
-              : nothing,
-          )}
-          ${this.renderSmallActionCard(
-            "join-lobby",
-            translateText("main.join"),
-            this.openJoinLobby,
-            SECONDARY_ACTION,
-            this.hostedLobbyCount(),
-            true,
           )}
         </div>
-
-        <div class="min-w-0 sm:col-start-1 sm:row-start-4">
-          ${
-            ffa?.gameConfig
-              ? this.renderLobbyCard(ffa, getGameModeLabel(ffa.gameConfig))
-              : this.offlineForLobbies()
-                ? this.renderLobbiesUnavailable()
-                : this.lobbies === null
-                  ? html`<div
-                      class="flex items-center justify-center h-44 sm:h-full"
-                      role="status"
-                      aria-label=${translateText("common.loading")}
-                    >
-                      <span
-                        class="size-24 rounded-full border-[6px] border-blue-500/30 border-t-blue-500 animate-spin"
-                      ></span>
-                    </div>`
-                  : html`<div
-                      class="h-44 sm:h-full rounded-2xl bg-surface"
-                    ></div>`
-          }
-        </div>
-
-        <!-- Always rendered: the heading is the only way into the lobby browser. -->
-        <section
-          class="flex flex-col gap-4 sm:compact:gap-3 min-w-0 sm:grid sm:grid-rows-[auto_1fr_1fr] sm:row-start-4 sm:min-h-0 sm:[reading-flow:grid-rows] sm:col-start-2"
-        >
-          ${
-            teams
-              ? html`<div class="min-w-0 sm:min-h-0 ${cardRows.teams}">
-                  ${this.renderLobbyCard(
-                    teams,
-                    getGameModeLabel(teams.gameConfig!),
-                  )}
-                </div>`
-              : nothing
-          }
-          ${
-            special
-              ? html`<div class="min-w-0 sm:min-h-0 ${cardRows.special}">
-                  ${this.renderLobbyCard(
-                    special,
-                    getGameModeLabel(special.gameConfig!),
-                  )}
-                </div>`
-              : nothing
-          }
-          ${this.renderUpcomingHeading()}
-        </section>
-
-        ${
-          this.showTrustRequired
-            ? trustRequiredDialog(
-                this.viewerSignedIn,
-                () => (this.showTrustRequired = false),
-              )
-            : nothing
-        }
       </div>
     `;
   }
@@ -935,7 +794,7 @@ export class GameModeSelector extends LitElement {
     return html`
       <article
         data-story-hero
-        class="war-hero relative overflow-hidden rounded-2xl p-4 sm:p-6 sm:col-span-2 sm:row-start-1"
+        class="war-hero relative overflow-hidden rounded-2xl p-4 sm:p-6 "
       >
         <div
           class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-6"
