@@ -46,7 +46,6 @@ export class StoryPanel extends LitElement implements Controller {
   @state() private done: boolean[] = [];
   @state() private status: string[] = [];
   @state() private outcome: Outcome | null = null;
-  @state() private showIntro = true;
   /** The mission sheet, opened from the medal button. */
   @state() private expanded = false;
   @state() private progress: number[] = [];
@@ -69,7 +68,6 @@ export class StoryPanel extends LitElement implements Controller {
     this.outcome = null;
     this.finished = false;
     this.everSpawned = false;
-    this.showIntro = true;
     this.lastSpawnTick = -1000;
     const story = this.game.config().gameConfig().story;
     if (story === undefined) return;
@@ -285,7 +283,7 @@ export class StoryPanel extends LitElement implements Controller {
     return html`
       ${this.outcome ? this.renderOutcome(m, this.outcome) : nothing}
       ${
-        (this.showIntro || this.showBriefing) && !this.outcome
+        this.showBriefing && !this.outcome
           ? this.renderIntro(m)
           : nothing
       }
@@ -323,8 +321,8 @@ export class StoryPanel extends LitElement implements Controller {
     const doneCount = this.done.filter(Boolean).length;
     return html`
       <button
-        class="fixed z-[1500] left-[max(4px,env(safe-area-inset-left))] top-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 w-14 py-2 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_18px_rgba(0,0,0,0.6)] text-amber-50 pointer-events-auto"
-        style="background: linear-gradient(180deg, rgba(58,45,24,0.95), rgba(24,19,12,0.95)); font-family: Georgia, serif;"
+        class="fixed z-[1500] left-[max(4px,env(safe-area-inset-left))] top-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 w-14 py-2 rounded-xl border-2 border-white/15 shadow-[0_4px_18px_rgba(0,0,0,0.6)] text-zinc-100 pointer-events-auto"
+        style="background: rgba(12,12,14,0.88); backdrop-filter: blur(10px);"
         aria-label="Mission"
         @click=${() => (this.expanded = !this.expanded)}
       >
@@ -334,7 +332,7 @@ export class StoryPanel extends LitElement implements Controller {
         >
         <span
           class="px-1.5 text-[10px] font-bold rounded-full ${
-            doneCount === m.objectives.length ? "bg-green-700" : "bg-amber-800"
+            doneCount === m.objectives.length ? "bg-green-700" : "bg-emerald-500/15"
           }"
           >${doneCount}/${m.objectives.length}</span
         >
@@ -353,20 +351,20 @@ export class StoryPanel extends LitElement implements Controller {
         @click=${() => (this.expanded = false)}
       ></div>
       <div
-        class="fixed z-[1600] left-[calc(max(4px,env(safe-area-inset-left))+64px)] top-1/2 -translate-y-1/2 w-[min(calc(100vw-80px),380px)] max-h-[80vh] overflow-y-auto text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.7)] pointer-events-auto"
-        style="background: linear-gradient(180deg, rgba(58,45,24,0.97), rgba(24,19,12,0.97)); font-family: Georgia, serif;"
+        class="fixed z-[1600] left-[calc(max(4px,env(safe-area-inset-left))+64px)] top-1/2 -translate-y-1/2 w-[min(calc(100vw-80px),380px)] max-h-[80vh] overflow-y-auto text-zinc-100 rounded-xl border-2 border-white/15 shadow-[0_4px_24px_rgba(0,0,0,0.7)] pointer-events-auto"
+        style="background: rgba(12,12,14,0.94); backdrop-filter: blur(10px);"
       >
         <div
-          class="flex items-start gap-2 px-3 pt-2 pb-1.5 border-b border-amber-700/50"
+          class="flex items-start gap-2 px-3 pt-2 pb-1.5 border-b border-white/15"
         >
           <div class="flex-1 min-w-0">
-            <div class="text-[10px] tracking-[0.2em] uppercase text-amber-400">
+            <div class="text-[10px] tracking-[0.2em] uppercase text-emerald-400">
               Mission · ${m.date}
             </div>
             <div class="text-base font-bold leading-tight">${m.title}</div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-[10px] tracking-widest uppercase text-amber-400">
+            <div class="text-[10px] tracking-widest uppercase text-emerald-400">
               ${clock.label}
             </div>
             <div
@@ -396,7 +394,7 @@ export class StoryPanel extends LitElement implements Controller {
                 </div>
                 ${
                   this.status[i] && !this.done[i]
-                    ? html`<div class="ml-6 text-xs text-amber-300">
+                    ? html`<div class="ml-6 text-xs text-zinc-400">
                         ${this.status[i]}
                       </div>`
                     : nothing
@@ -405,18 +403,18 @@ export class StoryPanel extends LitElement implements Controller {
                   class="h-1.5 mt-1 ml-6 overflow-hidden rounded-full bg-black/50"
                 >
                   <div
-                    class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-amber-600 to-yellow-300"}"
+                    class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-emerald-600 to-emerald-300"}"
                     style="width: ${Math.round((this.done[i] ? 1 : (this.progress[i] ?? 0)) * 100)}%"
                   ></div>
                 </div>
               </div>`,
           )}
           <div
-            class="flex items-center justify-between gap-2 pt-1 text-[11px] text-amber-300/80"
+            class="flex items-center justify-between gap-2 pt-1 text-[11px] text-zinc-400/80"
           >
             <span>Vous commandez ${m.player.displayName}</span>
             <button
-              class="px-2 py-1 rounded bg-amber-800/70 hover:bg-amber-700 text-amber-50 shrink-0"
+              class="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500 text-zinc-100 shrink-0"
               @click=${() => {
                 this.expanded = false;
                 this.showBriefing = true;
@@ -434,7 +432,7 @@ export class StoryPanel extends LitElement implements Controller {
     return html`
       <div
         class="fixed z-[1600] left-1/2 -translate-x-1/2 top-[28%] px-5 py-3 text-center rounded-xl border-2 border-yellow-400 shadow-2xl text-yellow-100 font-bold pointer-events-none"
-        style="background: rgba(40,30,10,0.95); font-family: Georgia, serif;"
+        style="background: rgba(12,12,14,0.94);"
       >
         <div class="text-2xl">🏅</div>
         ${text}
@@ -447,15 +445,14 @@ export class StoryPanel extends LitElement implements Controller {
       <div
         class="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/60 pointer-events-auto"
         @click=${() => {
-          this.showIntro = false;
           this.showBriefing = false;
         }}
       >
         <div
-          class="max-w-lg max-h-[90vh] overflow-y-auto p-6 text-center rounded-xl border border-amber-700 shadow-2xl text-amber-50"
-          style="background: radial-gradient(ellipse at top, #3b2f1e, #120e09); font-family: Georgia, serif;"
+          class="max-w-lg max-h-[90vh] overflow-y-auto p-6 text-center rounded-xl border border-white/15 shadow-2xl text-zinc-100"
+          style="background: radial-gradient(ellipse at 100% 0%, rgba(16,185,129,0.14), transparent 55%), #0c0c0e;"
         >
-          <div class="text-xs tracking-[0.3em] uppercase text-amber-400">
+          <div class="text-xs tracking-[0.3em] uppercase text-emerald-400">
             ${m.date} · ${m.location}
           </div>
           <h2 class="mt-1 text-3xl font-bold">${m.title}</h2>
@@ -463,25 +460,25 @@ export class StoryPanel extends LitElement implements Controller {
             this.showBriefing
               ? m.briefing.map(
                   (para) =>
-                    html`<p class="mt-3 text-left text-amber-100/90">
+                    html`<p class="mt-3 text-left text-zinc-100/90">
                       ${para}
                     </p>`,
                 )
-              : html`<p class="mt-3 text-amber-100/90">
+              : html`<p class="mt-3 text-zinc-100/90">
                   ${m.briefing[m.briefing.length - 1]}
                 </p>`
           }
           <ul class="mt-4 space-y-1 text-left">
             ${m.objectives.map((o) => html`<li>🎯 ${objectiveLabel(o)}</li>`)}
           </ul>
-          <p class="mt-4 text-xs text-amber-300/70">
+          <p class="mt-4 text-xs text-zinc-400/70">
             Vous commandez ${m.player.displayName}. Votre nation se déploie
             automatiquement à sa position historique.
           </p>
           <button
-            class="px-6 py-2 mt-5 font-bold tracking-wider uppercase rounded bg-red-800 hover:bg-red-700"
+            class="px-6 py-2 mt-5 font-bold tracking-wider uppercase rounded bg-emerald-500 hover:bg-emerald-400 text-zinc-950"
           >
-            ${this.showBriefing ? "Reprendre" : "À vos ordres"}
+            Reprendre
           </button>
         </div>
       </div>
@@ -499,16 +496,16 @@ export class StoryPanel extends LitElement implements Controller {
         class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/75 pointer-events-auto"
       >
         <div
-          class="w-full max-w-lg p-6 rounded-xl border shadow-2xl text-amber-50 ${
-            victory ? "border-amber-500" : "border-red-800"
+          class="w-full max-w-lg p-6 rounded-xl border shadow-2xl text-zinc-100 ${
+            victory ? "border-white/15" : "border-red-800"
           }"
           style="background: radial-gradient(ellipse at top, ${
-            victory ? "#4a3a1e" : "#3a1a14"
-          }, #100c08); font-family: Georgia, serif;"
+            victory ? "#0f2e24" : "#2e1212"
+          }, #0c0c0e);"
         >
           <div class="text-center">
             <div class="text-5xl">${victory ? "🏆" : "🕯️"}</div>
-            <div class="mt-2 text-xs tracking-[0.3em] uppercase text-amber-400">
+            <div class="mt-2 text-xs tracking-[0.3em] uppercase text-emerald-400">
               Rapport de mission · ${m.title}
             </div>
             <h2
@@ -517,7 +514,7 @@ export class StoryPanel extends LitElement implements Controller {
               ${victory ? "Mission accomplie" : "Mission échouée"}
             </h2>
           </div>
-          <p class="mt-4 leading-relaxed text-amber-100/90">
+          <p class="mt-4 leading-relaxed text-zinc-100/90">
             ${
               victory
                 ? m.debrief
@@ -554,14 +551,14 @@ export class StoryPanel extends LitElement implements Controller {
                   `
                 : nothing
             }
-            <div class="text-amber-300/70">
+            <div class="text-zinc-400/70">
               Grade actuel : ${rank.current.insignia} ${rank.current.name} ·
               ${p.xp} XP
             </div>
           </div>
           <div class="grid gap-2 mt-6 sm:grid-cols-2">
             <button
-              class="py-3 font-bold tracking-wider uppercase rounded bg-amber-700 hover:bg-amber-600"
+              class="py-3 font-bold tracking-wider uppercase rounded bg-emerald-500 hover:bg-emerald-400 text-zinc-950"
               @click=${() => this.backToHQ(victory ? null : m.id)}
             >
               ${victory ? "Retour au QG" : "Réessayer"}
