@@ -105,6 +105,7 @@ import type { JoinLobbyModal } from "./JoinLobbyModal";
 // The LangSelector class is used as a type; retain this for registration.
 // oxlint-disable-next-line import/no-duplicates -- Required custom-element registration.
 import "./LangSelector";
+import type { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import { LangSelector } from "./LangSelector";
 import { initLayout } from "./Layout";
 import { loadModal, prefetchModals, whenModalLoaded } from "./LazyModals";
@@ -143,8 +144,6 @@ import {
   startServerListPolling,
 } from "./ServerList";
 import type { SinglePlayerModal } from "./SinglePlayerModal";
-import type { Difficulty } from "@openfront/engine-api/game/GameTypes";
-import type { StoryMission } from "./story/Campaigns";
 import {
   giftEndingDue,
   paidFactsOf,
@@ -174,6 +173,7 @@ import {
 } from "./SteamSkinDrop";
 import type { SteamSkinDropModal } from "./SteamSkinDropModal";
 import type { StoreModal } from "./Store";
+import type { StoryMission } from "./story/Campaigns";
 import { initTelemetry } from "./Telemetry";
 import type { TokenLoginModal } from "./TokenLoginModal";
 import {
@@ -853,9 +853,7 @@ class Client {
     // solo modal, as the tutorial does.
     document.addEventListener("open-story-mode", (e) => {
       const missionId = (e as CustomEvent<string | undefined>).detail;
-      void import("./story/StoryModal").then((m) =>
-        m.openStoryMode(missionId),
-      );
+      void import("./story/StoryModal").then((m) => m.openStoryMode(missionId));
     });
     // Back from a mission (StoryPanel's "Back to HQ" / "Retry"): reopen the
     // menu, on the mission to retry if there is one.
@@ -881,6 +879,16 @@ class Client {
         }>
       ).detail;
       startSolo((m) => m.startStory(mission, difficulty, username));
+    });
+    // Story co-op: the squad room creates a private lobby with the mission
+    // and joins it as host.
+    document.addEventListener("start-coop", (e) => {
+      const { mission, difficulty } = (
+        e as CustomEvent<{ mission: StoryMission; difficulty: Difficulty }>
+      ).detail;
+      void import("./story/CoopLobby").then((m) =>
+        m.openCoopLobby(mission, difficulty, this.eventBus),
+      );
     });
 
     this.storeModal = document.getElementById("page-item-store") as StoreModal;

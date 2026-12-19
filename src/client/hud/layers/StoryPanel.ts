@@ -7,7 +7,7 @@
  * menu left in sessionStorage (story/StoryProgress.ts setActiveMission).
  */
 
-import { Difficulty } from "@openfront/engine-api/game/GameTypes";
+import { Difficulty, PlayerType } from "@openfront/engine-api/game/GameTypes";
 import type { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
@@ -72,11 +72,16 @@ export class StoryPanel extends LitElement implements Controller {
     this.showIntro = true;
     this.lastSpawnTick = -1000;
     const story = this.game.config().gameConfig().story;
+    if (story === undefined) return;
+    // The game names its mission (every player of a co-op game gets it);
+    // older solo configs only have the one the player picked.
     const active = activeMission();
-    if (story === undefined || active === null) return;
-    this.mission = findMission(active.id)?.mission ?? null;
+    const missionId = story.missionId ?? active?.id;
+    if (missionId === undefined) return;
+    this.mission = findMission(missionId)?.mission ?? null;
     this.difficulty =
-      active.difficulty ?? this.game.config().gameConfig().difficulty;
+      (active?.id === missionId ? active.difficulty : undefined) ??
+      this.game.config().gameConfig().difficulty;
     if (this.mission === null) return;
     this.done = this.mission.objectives.map(() => false);
     this.progress = this.mission.objectives.map(() => 0);
@@ -118,7 +123,9 @@ export class StoryPanel extends LitElement implements Controller {
     this.done = done;
     this.elapsed = seconds;
 
-    if (!me.isAlive() && this.everSpawned && settled) {
+    // In co-op, a player knocked out watches their partner play on: the
+    // mission is lost only once the whole squad is.
+    if (!this.squadAlive() && this.everSpawned && settled) {
       this.finish({ kind: "defeat", seconds });
       return;
     }
@@ -136,7 +143,7 @@ export class StoryPanel extends LitElement implements Controller {
       // Ours only if the engine named our side (or us) the winner.
       const w = this.game.winner();
       const ourWin =
-        me.isAlive() &&
+        this.squadAlive() &&
         w !== null &&
         ((w.kind === "team" && w.id === me.team()) ||
           (w.kind === "player" && w.id === me.id()));
@@ -150,6 +157,23 @@ export class StoryPanel extends LitElement implements Controller {
         this.finish({ kind: "defeat", seconds });
       }
     }
+  }
+
+  /** Whether we or a human on our side are still in the game. */
+  private squadAlive(): boolean {
+    const me = this.game.myPlayer();
+    if (me === null) return false;
+    if (me.isAlive()) return true;
+    const team = me.team();
+    return (
+      team !== null &&
+      this.game
+        .players()
+        .some(
+          (p) =>
+            p.type() === PlayerType.Human && p.team() === team && p.isAlive(),
+        )
+    );
   }
 
   private flash(text: string) {
@@ -182,7 +206,7 @@ export class StoryPanel extends LitElement implements Controller {
           left > 0
             ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")} restantes`
             : "";
-        ok = left === 0 && me.isAlive();
+        ok = left === 0 && this.squadAlive();
         progress[i] = Math.min(1, seconds / (o.minutes * 60));
         break;
       }
@@ -204,7 +228,8 @@ export class StoryPanel extends LitElement implements Controller {
         const alive = o.targets.filter((t) =>
           this.game.players().some((p) => p.name() === t && p.isAlive()),
         );
-        status[i] = `${o.targets.length - alive.length}/${o.targets.length} éliminés`;
+        status[i] =
+          `${o.targets.length - alive.length}/${o.targets.length} éliminés`;
         ok = settled && alive.length === 0;
         progress[i] = (o.targets.length - alive.length) / o.targets.length;
         break;
@@ -331,7 +356,9 @@ export class StoryPanel extends LitElement implements Controller {
         class="fixed z-[1600] left-[calc(max(4px,env(safe-area-inset-left))+64px)] top-1/2 -translate-y-1/2 w-[min(calc(100vw-80px),380px)] max-h-[80vh] overflow-y-auto text-amber-50 rounded-xl border-2 border-amber-500/80 shadow-[0_4px_24px_rgba(0,0,0,0.7)] pointer-events-auto"
         style="background: linear-gradient(180deg, rgba(58,45,24,0.97), rgba(24,19,12,0.97)); font-family: Georgia, serif;"
       >
-        <div class="flex items-start gap-2 px-3 pt-2 pb-1.5 border-b border-amber-700/50">
+        <div
+          class="flex items-start gap-2 px-3 pt-2 pb-1.5 border-b border-amber-700/50"
+        >
           <div class="flex-1 min-w-0">
             <div class="text-[10px] tracking-[0.2em] uppercase text-amber-400">
               Mission · ${m.date}
@@ -342,7 +369,9 @@ export class StoryPanel extends LitElement implements Controller {
             <div class="text-[10px] tracking-widest uppercase text-amber-400">
               ${clock.label}
             </div>
-            <div class="font-mono text-lg font-bold leading-tight text-yellow-300">
+            <div
+              class="font-mono text-lg font-bold leading-tight text-yellow-300"
+            >
               ${clock.value}
             </div>
           </div>
@@ -356,30 +385,35 @@ export class StoryPanel extends LitElement implements Controller {
         </div>
         <div class="px-3 py-2 space-y-2">
           ${m.objectives.map(
-            (o, i) => html`<div class="text-sm">
-              <div class="flex items-start gap-2">
-                <span>${this.done[i] ? "✅" : "🎯"}</span>
-                <span
-                  class="flex-1 ${this.done[i] ? "line-through opacity-60" : ""}"
-                  >${objectiveLabel(o)}</span
-                >
-              </div>
-              ${
-                this.status[i] && !this.done[i]
-                  ? html`<div class="ml-6 text-xs text-amber-300">
-                      ${this.status[i]}
-                    </div>`
-                  : nothing
-              }
-              <div class="h-1.5 mt-1 ml-6 overflow-hidden rounded-full bg-black/50">
+            (o, i) =>
+              html`<div class="text-sm">
+                <div class="flex items-start gap-2">
+                  <span>${this.done[i] ? "✅" : "🎯"}</span>
+                  <span
+                    class="flex-1 ${this.done[i] ? "line-through opacity-60" : ""}"
+                    >${objectiveLabel(o)}</span
+                  >
+                </div>
+                ${
+                  this.status[i] && !this.done[i]
+                    ? html`<div class="ml-6 text-xs text-amber-300">
+                        ${this.status[i]}
+                      </div>`
+                    : nothing
+                }
                 <div
-                  class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-amber-600 to-yellow-300"}"
-                  style="width: ${Math.round((this.done[i] ? 1 : (this.progress[i] ?? 0)) * 100)}%"
-                ></div>
-              </div>
-            </div>`,
+                  class="h-1.5 mt-1 ml-6 overflow-hidden rounded-full bg-black/50"
+                >
+                  <div
+                    class="h-full ${this.done[i] ? "bg-green-500" : "bg-gradient-to-r from-amber-600 to-yellow-300"}"
+                    style="width: ${Math.round((this.done[i] ? 1 : (this.progress[i] ?? 0)) * 100)}%"
+                  ></div>
+                </div>
+              </div>`,
           )}
-          <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-amber-300/80">
+          <div
+            class="flex items-center justify-between gap-2 pt-1 text-[11px] text-amber-300/80"
+          >
             <span>Vous commandez ${m.player.displayName}</span>
             <button
               class="px-2 py-1 rounded bg-amber-800/70 hover:bg-amber-700 text-amber-50 shrink-0"
@@ -429,16 +463,16 @@ export class StoryPanel extends LitElement implements Controller {
             this.showBriefing
               ? m.briefing.map(
                   (para) =>
-                    html`<p class="mt-3 text-left text-amber-100/90">${para}</p>`,
+                    html`<p class="mt-3 text-left text-amber-100/90">
+                      ${para}
+                    </p>`,
                 )
               : html`<p class="mt-3 text-amber-100/90">
                   ${m.briefing[m.briefing.length - 1]}
                 </p>`
           }
           <ul class="mt-4 space-y-1 text-left">
-            ${m.objectives.map(
-              (o) => html`<li>🎯 ${objectiveLabel(o)}</li>`,
-            )}
+            ${m.objectives.map((o) => html`<li>🎯 ${objectiveLabel(o)}</li>`)}
           </ul>
           <p class="mt-4 text-xs text-amber-300/70">
             Vous commandez ${m.player.displayName}. Votre nation se déploie
@@ -477,7 +511,9 @@ export class StoryPanel extends LitElement implements Controller {
             <div class="mt-2 text-xs tracking-[0.3em] uppercase text-amber-400">
               Rapport de mission · ${m.title}
             </div>
-            <h2 class="text-3xl font-bold ${victory ? "text-yellow-300" : "text-red-300"}">
+            <h2
+              class="text-3xl font-bold ${victory ? "text-yellow-300" : "text-red-300"}"
+            >
               ${victory ? "Mission accomplie" : "Mission échouée"}
             </h2>
           </div>

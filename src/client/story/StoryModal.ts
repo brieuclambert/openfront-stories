@@ -118,6 +118,14 @@ export class StoryModeModal extends LitElement {
     this.close();
   }
 
+  private launchCoop(mission: StoryMission) {
+    const difficulty = this.difficulty ?? mission.difficulty;
+    document.dispatchEvent(
+      new CustomEvent("start-coop", { detail: { mission, difficulty } }),
+    );
+    this.close();
+  }
+
   render() {
     if (!this.open) return nothing;
     return html`
@@ -174,7 +182,9 @@ export class StoryModeModal extends LitElement {
               ? html`<div class="truncate text-sm sm:text-base">
                   ${c.portrait} ${rank.current.insignia}
                   <span class="font-bold">${rank.current.name} ${c.name}</span>
-                  <span class="text-amber-300/70">· ${this.progress.xp} XP</span>
+                  <span class="text-amber-300/70"
+                    >· ${this.progress.xp} XP</span
+                  >
                 </div>`
               : html`<div class="text-sm">Nouveau dossier</div>`
           }
@@ -183,16 +193,17 @@ export class StoryModeModal extends LitElement {
           c && this.missionId === null
             ? html`<div class="flex gap-1 text-sm">
                 ${(["campaigns", "file"] as const).map(
-                  (t) => html`<button
-                    class="px-3 py-1 rounded ${
-                      this.tab === t
-                        ? "bg-amber-700 text-white"
-                        : "bg-amber-900/30 hover:bg-amber-800/50"
-                    }"
-                    @click=${() => (this.tab = t)}
-                  >
-                    ${t === "campaigns" ? "Campagnes" : "Dossier"}
-                  </button>`,
+                  (t) =>
+                    html`<button
+                      class="px-3 py-1 rounded ${
+                        this.tab === t
+                          ? "bg-amber-700 text-white"
+                          : "bg-amber-900/30 hover:bg-amber-800/50"
+                      }"
+                      @click=${() => (this.tab = t)}
+                    >
+                      ${t === "campaigns" ? "Campagnes" : "Dossier"}
+                    </button>`,
                 )}
               </div>`
             : nothing
@@ -235,16 +246,17 @@ export class StoryModeModal extends LitElement {
           <div class="mb-1 text-sm text-amber-300">Portrait</div>
           <div class="flex flex-wrap gap-2">
             ${PORTRAITS.map(
-              (p) => html`<button
-                class="w-12 h-12 text-2xl rounded ${
-                  this.draftPortrait === p
-                    ? "bg-amber-700 ring-2 ring-amber-300"
-                    : "bg-black/40 hover:bg-amber-900/50"
-                }"
-                @click=${() => (this.draftPortrait = p)}
-              >
-                ${p}
-              </button>`,
+              (p) =>
+                html`<button
+                  class="w-12 h-12 text-2xl rounded ${
+                    this.draftPortrait === p
+                      ? "bg-amber-700 ring-2 ring-amber-300"
+                      : "bg-black/40 hover:bg-amber-900/50"
+                  }"
+                  @click=${() => (this.draftPortrait = p)}
+                >
+                  ${p}
+                </button>`,
             )}
           </div>
         </div>
@@ -328,7 +340,9 @@ export class StoryModeModal extends LitElement {
                   this.difficulty = null;
                 }}
               >
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div
+                  class="flex flex-wrap items-baseline justify-between gap-2"
+                >
                   <span class="text-lg font-bold"
                     >${unlocked ? m.title : "Mission classée secret"}</span
                   >
@@ -343,7 +357,8 @@ export class StoryModeModal extends LitElement {
                     rec
                       ? html` ·
                           <span class="text-green-400"
-                            >Accomplie en ${formatTime(rec.bestSeconds)}${
+                            >Accomplie en
+                            ${formatTime(rec.bestSeconds)}${
                               rec.bestDifficulty
                                 ? ` · ${DIFFICULTY_LABEL[rec.bestDifficulty]}`
                                 : ""
@@ -396,9 +411,10 @@ export class StoryModeModal extends LitElement {
           </h3>
           <ul class="space-y-1">
             ${m.objectives.map(
-              (o) => html`<li class="flex gap-2">
-                <span>🎯</span><span>${objectiveLabel(o)}</span>
-              </li>`,
+              (o) =>
+                html`<li class="flex gap-2">
+                  <span>🎯</span><span>${objectiveLabel(o)}</span>
+                </li>`,
             )}
             <li class="flex gap-2 text-amber-200/70">
               <span>☠️</span><span>Échec si votre nation est anéantie</span>
@@ -411,15 +427,14 @@ export class StoryModeModal extends LitElement {
           </h3>
           <div class="grid gap-2 sm:grid-cols-2">
             ${[...bySide.entries()].map(
-              ([side, names]) => html`<div
-                class="p-3 rounded border ${SIDE_COLOR[side]}"
-              >
-                <div class="mb-1 font-bold">
-                  ${m.sides[side] ?? side}
-                  ${side === m.humanTeam ? " · votre camp" : ""}
-                </div>
-                <div class="text-sm opacity-90">${names.join(" · ")}</div>
-              </div>`,
+              ([side, names]) =>
+                html`<div class="p-3 rounded border ${SIDE_COLOR[side]}">
+                  <div class="mb-1 font-bold">
+                    ${m.sides[side] ?? side}
+                    ${side === m.humanTeam ? " · votre camp" : ""}
+                  </div>
+                  <div class="text-sm opacity-90">${names.join(" · ")}</div>
+                </div>`,
             )}
           </div>
         </div>
@@ -466,6 +481,12 @@ export class StoryModeModal extends LitElement {
           @click=${() => this.launch(m)}
         >
           ▶ Lancer la mission
+        </button>
+        <button
+          class="w-full py-3 -mt-2 text-base font-bold tracking-widest uppercase border rounded-lg border-sky-400/50 text-sky-200 bg-sky-900/30 hover:bg-sky-800/40"
+          @click=${() => this.launchCoop(m)}
+        >
+          👥 Jouer à deux
         </button>
         ${
           this.progress.missions[m.id]
@@ -538,10 +559,11 @@ export class StoryModeModal extends LitElement {
             ["Victoires", String(p.victories)],
             ["Défaites", String(p.defeats)],
           ].map(
-            ([k, v]) => html`<div class="p-3 rounded bg-black/30">
-              <div class="text-2xl font-bold">${v}</div>
-              <div class="text-xs uppercase text-amber-300/70">${k}</div>
-            </div>`,
+            ([k, v]) =>
+              html`<div class="p-3 rounded bg-black/30">
+                <div class="text-2xl font-bold">${v}</div>
+                <div class="text-xs uppercase text-amber-300/70">${k}</div>
+              </div>`,
           )}
         </div>
         <div>

@@ -1,3 +1,4 @@
+import type { GameConfig } from "@openfront/engine-api/Schemas";
 import type {
   NewsItem,
   NotAvailableCode,
@@ -2693,7 +2694,9 @@ export async function boostLobby(
 // (blocked third-party cookies, some iframes) is minted a new identity on each
 // JWT refresh, and a refresh landing between create and join leaves the host
 // in their own lobby as someone who is not its creator.
-export async function createLobby(): Promise<{
+// A story co-op lobby passes its mission's whole config (`config`), so the
+// lobby is created with the scenario already set.
+export async function createLobby(config?: GameConfig): Promise<{
   lobby: GameInfo;
   creatorToken: string;
 }> {
@@ -2734,6 +2737,7 @@ export async function createLobby(): Promise<{
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
+        ...(config !== undefined ? { body: JSON.stringify(config) } : {}),
       },
     );
 

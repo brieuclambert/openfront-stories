@@ -257,8 +257,8 @@ export const ID = z.string().regex(GAME_ID_REGEX);
 // a lobby nobody plays in would start, leave the Lobby phase, drop out of the
 // listing and be reaped, taking the entry point with it.
 // Story mode (campaign missions): which of the map's nations play, under
-// what name, and on which side. The humans all play on `humanTeam`. Set only
-// on singleplayer team games started from the campaign modal.
+// what name, and on which side. The humans all play on `humanTeam`. Set on
+// team games started from the campaign modal: solo or a private co-op lobby.
 export const StoryNationSchema = z.object({
   // The nation's name in the map manifest.
   name: z.string().max(64),
@@ -271,6 +271,9 @@ export type StoryNation = z.infer<typeof StoryNationSchema>;
 export const StoryConfigSchema = z.object({
   nations: z.array(StoryNationSchema).max(400),
   humanTeam: z.string().max(32),
+  // The campaign mission being played, so every player of a co-op game (not
+  // only the one who picked it) gets its objectives.
+  missionId: z.string().max(64).optional(),
 });
 export type StoryConfig = z.infer<typeof StoryConfigSchema>;
 

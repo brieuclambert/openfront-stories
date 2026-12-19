@@ -65,8 +65,9 @@ import {
   scenarioPlayErrorKey,
 } from "./scenario/ScenarioPicker";
 import "./scenario/ScenarioPickerPanel";
-import type { StoryMission } from "./story/Campaigns";
 import type { ScenarioSelection } from "./scenario/ScenarioPickerPanel";
+import type { StoryMission } from "./story/Campaigns";
+import { storyGameConfig } from "./story/StoryGameConfig";
 import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
 import { UserSettings } from "./UserSettings";
@@ -148,14 +149,6 @@ const TUTORIAL_DISABLED_UNITS: UnitType[] = [
   UnitType.HydrogenBomb,
   UnitType.MIRV,
 ];
-
-// Story mode's militias (tribes) by difficulty.
-const STORY_MILITIAS: Record<Difficulty, number> = {
-  [Difficulty.Easy]: 0,
-  [Difficulty.Medium]: 80,
-  [Difficulty.Hard]: 160,
-  [Difficulty.Impossible]: 260,
-};
 
 const DEFAULT_OPTIONS = {
   selectedMap: GameMapType.World,
@@ -901,38 +894,7 @@ export class SinglePlayerModal extends BaseModal {
               cosmetics,
             },
           ],
-          config: {
-            gameMap: mission.map,
-            gameMapSize: GameMapSize.Normal,
-            gameType: GameType.Singleplayer,
-            gameMode: GameMode.Team,
-            playerTeams: 2,
-            difficulty,
-            // Militias hold the land the story's nations don't, more of
-            // them the harder the mission.
-            bots: STORY_MILITIAS[difficulty],
-            nations: "default",
-            infiniteGold: false,
-            donateGold: true,
-            donateTroops: true,
-            infiniteTroops: false,
-            instantBuild: false,
-            randomSpawn: false,
-            disabledUnits: mission.disabledUnits,
-            ...(mission.startingGold !== undefined
-              ? { startingGold: mission.startingGold }
-              : {}),
-            story: {
-              humanTeam: mission.humanTeam,
-              nations: mission.nations.map((n) => ({
-                name: n.name,
-                team: n.team,
-                ...(n.displayName !== undefined
-                  ? { displayName: n.displayName }
-                  : {}),
-              })),
-            },
-          },
+          config: storyGameConfig(mission, difficulty, GameType.Singleplayer),
           lobbyCreatedAt: Date.now(),
         },
         source: "singleplayer",

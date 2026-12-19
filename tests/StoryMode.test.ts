@@ -6,7 +6,7 @@ import {
   PlayerType,
 } from "@openfront/engine-api/game/GameTypes";
 import type { Nation as ManifestNation } from "@openfront/engine-api/game/MapFiles";
-import { StoryConfig } from "@openfront/engine-api/Schemas";
+import { StoryConfig, StoryConfigSchema } from "@openfront/engine-api/Schemas";
 import { storyTeamOf, storyTeamsList } from "@openfront/engine-lib/game/Story";
 import { WinCheckExecution } from "@openfront/engine/execution/WinCheckExecution";
 import { storyNations } from "@openfront/engine/game/NationCreation";
@@ -29,6 +29,32 @@ function nation(name: string): Nation {
 }
 
 describe("Story mode", () => {
+  test("a story may name its mission, for every player of a co-op game", () => {
+    expect(
+      StoryConfigSchema.parse({ ...story, missionId: "ww2-torch" }).missionId,
+    ).toBe("ww2-torch");
+    expect(StoryConfigSchema.parse(story).missionId).toBeUndefined();
+  });
+
+  test("two humans of a co-op game both play on the story's side", async () => {
+    const game = await setup(
+      "plains",
+      { gameMode: GameMode.Team, playerTeams: 2, story },
+      [
+        playerInfo("host", PlayerType.Human),
+        playerInfo("mate", PlayerType.Human),
+      ],
+      undefined,
+      undefined,
+      true,
+      [nation("Reich")],
+    );
+    expect(game.player("host").team()).toBe("Blue");
+    expect(game.player("mate").team()).toBe("Blue");
+    expect(game.player("host").isOnSameTeam(game.player("mate"))).toBe(true);
+    expect(game.player("mate").isOnSameTeam(game.player("Reich"))).toBe(false);
+  });
+
   test("teams list puts the humans' side first", () => {
     expect(storyTeamsList(story)).toEqual(["Blue", "Red"]);
   });
@@ -72,9 +98,9 @@ describe("Story mode", () => {
     expect(game.player("United Kingdom").team()).toBe("Blue");
     expect(game.player("Reich").team()).toBe("Red");
     expect(game.player("Italy").team()).toBe("Red");
-    expect(game.player("hero").isOnSameTeam(game.player("United Kingdom"))).toBe(
-      true,
-    );
+    expect(
+      game.player("hero").isOnSameTeam(game.player("United Kingdom")),
+    ).toBe(true);
     expect(game.player("hero").isOnSameTeam(game.player("Reich"))).toBe(false);
     // No team spawn areas: every side starts at its historical positions.
     expect(game.teamSpawnArea("Blue")).toBeUndefined();
