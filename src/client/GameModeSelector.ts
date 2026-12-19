@@ -942,7 +942,7 @@ export class GameModeSelector extends LitElement {
         >
           <div class="flex flex-col gap-3 min-w-0">
             <p class="war-eyebrow text-xs sm:text-sm font-bold">
-              ★ Campagne · ${translateText("story.menu_button")} ★
+              Campagne · solo ou à deux
             </p>
             ${
               character === null
@@ -958,7 +958,7 @@ export class GameModeSelector extends LitElement {
               >${stamp}</span
             >
             <p
-              class="pr-20 text-[11px] font-bold uppercase tracking-[0.25em] text-[#7a5a26]"
+              class="pr-20 text-[11px] font-bold uppercase tracking-[0.25em] text-emerald-400"
             >
               ${label}
             </p>
@@ -969,10 +969,10 @@ export class GameModeSelector extends LitElement {
                     >
                       ${next.mission.title}
                     </p>
-                    <p class="text-sm text-[#4a3a22]">
+                    <p class="text-sm text-zinc-300">
                       📅 ${next.mission.date} · 📍 ${next.mission.location}
                     </p>
-                    <p class="text-xs text-[#6b5530]">
+                    <p class="text-xs text-zinc-400">
                       ${next.campaign.emblem} ${next.campaign.title}
                     </p>`
                 : html`<p
@@ -980,7 +980,7 @@ export class GameModeSelector extends LitElement {
                     >
                       Toutes les missions sont remportées
                     </p>
-                    <p class="text-sm text-[#4a3a22]">
+                    <p class="text-sm text-zinc-300">
                       Rejouez vos batailles pour battre vos meilleurs temps.
                     </p>`
             }
@@ -991,6 +991,14 @@ export class GameModeSelector extends LitElement {
               @click=${() => this.openStoryMode(target)}
             >
               <span aria-hidden="true">▶</span> ${cta}
+            </button>
+            <button
+              data-story-coop
+              class="war-chip mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold text-sky-200"
+              ?disabled=${disabled}
+              @click=${() => this.openStoryMode(target)}
+            >
+              <span aria-hidden="true">👥</span> Jouer à deux
             </button>
             <button
               data-story-missions
@@ -1014,10 +1022,10 @@ export class GameModeSelector extends LitElement {
       <p class="war-serif text-2xl sm:text-4xl font-bold leading-tight">
         1940. L'Europe est en guerre…
       </p>
-      <p class="text-sm sm:text-base leading-relaxed text-[#d9ccaa]">
+      <p class="text-sm sm:text-base leading-relaxed text-zinc-300">
         Créez votre officier, gagnez vos galons et menez trois campagnes
-        historiques : de la bataille de France aux rizières du Vietnam, en
-        passant par les montagnes de Corée.
+        historiques, seul ou avec un pote en vocal : de la bataille de France
+        aux rizières du Vietnam, en passant par les montagnes de Corée.
       </p>
     `;
   }
@@ -1044,7 +1052,7 @@ export class GameModeSelector extends LitElement {
         </div>
         <div class="min-w-0">
           <p
-            class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#d9b45a]"
+            class="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-emerald-400"
           >
             ${rank.current.insignia} ${rank.current.name}
           </p>
@@ -1055,7 +1063,7 @@ export class GameModeSelector extends LitElement {
           </p>
           ${
             branch !== undefined
-              ? html`<p class="text-xs text-[#cbbd98]">
+              ? html`<p class="text-xs text-zinc-400">
                   ${branch.icon} ${branch.label}
                 </p>`
               : nothing
@@ -1064,7 +1072,7 @@ export class GameModeSelector extends LitElement {
       </div>
       <div>
         <div
-          class="flex justify-between gap-2 text-[11px] uppercase tracking-wider text-[#cbbd98]"
+          class="flex justify-between gap-2 text-[11px] uppercase tracking-wider text-zinc-400"
         >
           <span class="tabular-nums">${p.xp} XP</span>
           <span class="truncate">
@@ -1099,7 +1107,7 @@ export class GameModeSelector extends LitElement {
       <div class="war-serif text-lg sm:text-xl font-bold tabular-nums">
         ${value}
       </div>
-      <div class="text-[10px] uppercase tracking-wider text-[#cbbd98]">
+      <div class="text-[10px] uppercase tracking-wider text-zinc-400">
         ${label}
       </div>
     </div>`;
@@ -1130,7 +1138,7 @@ export class GameModeSelector extends LitElement {
             class="war-serif line-clamp-2 text-[11px] font-bold leading-tight sm:truncate sm:text-sm"
             >${campaign.title}</span
           >
-          <span class="text-[10px] text-[#cbbd98] sm:text-xs"
+          <span class="text-[10px] text-zinc-400 sm:text-xs"
             >${campaign.period}</span
           >
           <span class="mt-0.5 flex items-center gap-1.5">
@@ -1140,7 +1148,7 @@ export class GameModeSelector extends LitElement {
                 style="width: ${percent}%"
               ></span>
             </span>
-            <span class="text-[10px] tabular-nums text-[#efe3c4] sm:text-xs"
+            <span class="text-[10px] tabular-nums text-zinc-100 sm:text-xs"
               >${won}/${count}</span
             >
           </span>

@@ -130,14 +130,14 @@ export class StoryModeModal extends LitElement {
     if (!this.open) return nothing;
     return html`
       <div
-        class="fixed inset-0 z-[9999] flex items-stretch justify-center bg-black/80 backdrop-blur-sm"
+        class="fixed inset-0 z-[9999] flex items-stretch justify-center bg-zinc-950/80 backdrop-blur-md"
         @click=${(e: Event) => {
           if (e.target === e.currentTarget) this.close();
         }}
       >
         <div
-          class="relative flex flex-col w-full max-w-6xl m-0 sm:m-4 overflow-hidden text-amber-50 border sm:rounded-xl border-amber-900/60 shadow-2xl"
-          style="background: radial-gradient(ellipse at top, #3b2f1e 0%, #1c1710 55%, #0f0c08 100%); font-family: Georgia, 'Times New Roman', serif;"
+          class="relative flex flex-col w-full max-w-6xl m-0 sm:m-4 overflow-hidden text-zinc-100 border sm:rounded-xl border-white/10 shadow-2xl"
+          style="background: radial-gradient(ellipse at 100% 0%, rgba(16,185,129,0.12) 0%, transparent 50%), #0c0c0e;"
         >
           ${this.renderHeader()}
           <div class="flex-1 overflow-y-auto">
@@ -161,12 +161,12 @@ export class StoryModeModal extends LitElement {
     const rank = rankFor(this.progress.xp);
     return html`
       <div
-        class="flex items-center gap-3 px-4 py-3 border-b border-amber-900/60 bg-black/30"
+        class="flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-black/30"
       >
         ${
           this.missionId !== null
             ? html`<button
-                class="px-3 py-1 text-sm rounded bg-amber-900/40 hover:bg-amber-800/60"
+                class="px-3 py-1 text-sm rounded bg-white/5 hover:bg-emerald-500/15"
                 @click=${() => (this.missionId = null)}
               >
                 ← Retour
@@ -174,7 +174,7 @@ export class StoryModeModal extends LitElement {
             : nothing
         }
         <div class="flex-1 min-w-0">
-          <div class="text-xs tracking-[0.3em] uppercase text-amber-400/80">
+          <div class="text-xs tracking-[0.3em] uppercase text-emerald-400/80">
             OpenFront · Mode Histoire
           </div>
           ${
@@ -182,9 +182,7 @@ export class StoryModeModal extends LitElement {
               ? html`<div class="truncate text-sm sm:text-base">
                   ${c.portrait} ${rank.current.insignia}
                   <span class="font-bold">${rank.current.name} ${c.name}</span>
-                  <span class="text-amber-300/70"
-                    >· ${this.progress.xp} XP</span
-                  >
+                  <span class="text-zinc-300/70">· ${this.progress.xp} XP</span>
                 </div>`
               : html`<div class="text-sm">Nouveau dossier</div>`
           }
@@ -197,8 +195,8 @@ export class StoryModeModal extends LitElement {
                     html`<button
                       class="px-3 py-1 rounded ${
                         this.tab === t
-                          ? "bg-amber-700 text-white"
-                          : "bg-amber-900/30 hover:bg-amber-800/50"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-white/5 hover:bg-emerald-500/15"
                       }"
                       @click=${() => (this.tab = t)}
                     >
@@ -225,16 +223,16 @@ export class StoryModeModal extends LitElement {
         <div class="text-center">
           <div class="text-5xl">📜</div>
           <h2 class="mt-2 text-2xl font-bold">Ordre d'incorporation</h2>
-          <p class="mt-2 text-amber-200/80">
+          <p class="mt-2 text-zinc-400/80">
             1940. L'Europe est en guerre. Vous venez d'être nommé
             sous-lieutenant. Votre carrière vous mènera, de grade en grade, de
             la Manche aux rizières du Vietnam.
           </p>
         </div>
         <label class="block">
-          <span class="text-sm text-amber-300">Nom de l'officier</span>
+          <span class="text-sm text-zinc-300">Nom de l'officier</span>
           <input
-            class="w-full px-3 py-2 mt-1 text-lg rounded bg-black/40 border border-amber-800 focus:outline-none focus:border-amber-500"
+            class="w-full px-3 py-2 mt-1 text-lg rounded bg-black/40 border border-white/10 focus:outline-none focus:border-emerald-400"
             maxlength="32"
             placeholder="ex. Jean Moreau"
             .value=${this.draftName}
@@ -243,15 +241,15 @@ export class StoryModeModal extends LitElement {
           />
         </label>
         <div>
-          <div class="mb-1 text-sm text-amber-300">Portrait</div>
+          <div class="mb-1 text-sm text-zinc-300">Portrait</div>
           <div class="flex flex-wrap gap-2">
             ${PORTRAITS.map(
               (p) =>
                 html`<button
                   class="w-12 h-12 text-2xl rounded ${
                     this.draftPortrait === p
-                      ? "bg-amber-700 ring-2 ring-amber-300"
-                      : "bg-black/40 hover:bg-amber-900/50"
+                      ? "bg-emerald-600 ring-2 ring-emerald-400"
+                      : "bg-black/40 hover:bg-white/5"
                   }"
                   @click=${() => (this.draftPortrait = p)}
                 >
@@ -261,26 +259,26 @@ export class StoryModeModal extends LitElement {
           </div>
         </div>
         <div>
-          <div class="mb-1 text-sm text-amber-300">Arme d'origine</div>
+          <div class="mb-1 text-sm text-zinc-300">Arme d'origine</div>
           <div class="grid gap-2 sm:grid-cols-3">
             ${(Object.keys(BRANCHES) as StoryBranch[]).map((b) => {
               const br = BRANCHES[b];
               return html`<button
                 class="p-3 text-left rounded border ${
                   this.draftBranch === b
-                    ? "border-amber-400 bg-amber-800/50"
-                    : "border-amber-900 bg-black/30 hover:bg-amber-900/40"
+                    ? "border-emerald-400 bg-emerald-500/15"
+                    : "border-white/10 bg-black/30 hover:bg-white/5"
                 }"
                 @click=${() => (this.draftBranch = b)}
               >
                 <div class="text-lg">${br.icon} ${br.label}</div>
-                <div class="text-xs text-amber-200/70">${br.perk}</div>
+                <div class="text-xs text-zinc-400/70">${br.perk}</div>
               </button>`;
             })}
           </div>
         </div>
         <button
-          class="w-full py-3 text-lg font-bold tracking-wider uppercase rounded bg-amber-700 hover:bg-amber-600 disabled:opacity-40"
+          class="w-full py-3 text-lg font-bold tracking-wider uppercase rounded bg-emerald-600 hover:bg-emerald-600 disabled:opacity-40"
           ?disabled=${this.draftName.trim().length < 2}
           @click=${() => this.createCharacter()}
         >
@@ -300,20 +298,20 @@ export class StoryModeModal extends LitElement {
             return html`<button
               class="shrink-0 px-4 py-2 text-left rounded-lg border ${
                 c.id === this.campaignId
-                  ? "border-amber-400 bg-amber-800/40"
-                  : "border-amber-900/60 bg-black/30 hover:bg-amber-900/30"
+                  ? "border-emerald-400 bg-emerald-500/15"
+                  : "border-white/10 bg-black/30 hover:bg-white/5"
               }"
               @click=${() => (this.campaignId = c.id)}
             >
               <div class="font-bold">${c.emblem} ${c.title}</div>
-              <div class="text-xs text-amber-300/70">
+              <div class="text-xs text-zinc-300/70">
                 ${c.period} · ${done}/${c.missions.length} missions
               </div>
             </button>`;
           })}
         </div>
-        <p class="italic text-amber-200/80">${this.campaign.summary}</p>
-        <ol class="relative space-y-3 border-l-2 border-amber-800/60 ml-3">
+        <p class="italic text-zinc-400/80">${this.campaign.summary}</p>
+        <ol class="relative space-y-3 border-l-2 border-white/10 ml-3">
           ${this.campaign.missions.map((m, i) => {
             const unlocked = isUnlocked(p, m.id);
             const rec = p.missions[m.id];
@@ -323,7 +321,7 @@ export class StoryModeModal extends LitElement {
                   rec
                     ? "bg-green-700"
                     : unlocked
-                      ? "bg-amber-600"
+                      ? "bg-emerald-600"
                       : "bg-gray-700"
                 }"
                 >${rec ? "✓" : i + 1}</span
@@ -331,7 +329,7 @@ export class StoryModeModal extends LitElement {
               <button
                 class="w-full p-3 text-left rounded-lg border transition ${
                   unlocked
-                    ? "border-amber-800 bg-black/30 hover:bg-amber-900/40 hover:border-amber-500"
+                    ? "border-white/10 bg-black/30 hover:bg-white/5 hover:border-emerald-400"
                     : "border-gray-800 bg-black/20 opacity-50 cursor-not-allowed"
                 }"
                 ?disabled=${!unlocked}
@@ -346,11 +344,12 @@ export class StoryModeModal extends LitElement {
                   <span class="text-lg font-bold"
                     >${unlocked ? m.title : "Mission classée secret"}</span
                   >
-                  <span class="text-xs tracking-wider uppercase text-amber-400"
+                  <span
+                    class="text-xs tracking-wider uppercase text-emerald-400"
                     >${m.date} · ${m.location}</span
                   >
                 </div>
-                <div class="mt-1 text-xs text-amber-200/70">
+                <div class="mt-1 text-xs text-zinc-400/70">
                   ${DIFFICULTY_LABEL[m.difficulty]} · ${m.xp} XP
                   ${m.medal ? html` · ${m.medal.icon} ${m.medal.name}` : nothing}
                   ${
@@ -388,11 +387,11 @@ export class StoryModeModal extends LitElement {
     return html`
       <div class="max-w-3xl p-4 mx-auto space-y-5 sm:p-6">
         <div>
-          <div class="text-xs tracking-[0.3em] uppercase text-amber-400">
+          <div class="text-xs tracking-[0.3em] uppercase text-emerald-400">
             Briefing · ${m.date} · ${m.location}
           </div>
           <h2 class="text-3xl font-bold">${m.title}</h2>
-          <div class="mt-1 text-sm text-amber-300/80">
+          <div class="mt-1 text-sm text-zinc-300/80">
             <span class="font-bold"
               >${officerUsername(this.progress) ?? ""}</span
             >
@@ -401,12 +400,12 @@ export class StoryModeModal extends LitElement {
           </div>
         </div>
         <div
-          class="p-4 space-y-3 leading-relaxed rounded border border-amber-900/60 bg-[#e8dcc0] text-[#2a2016] shadow-inner"
+          class="p-4 space-y-3 leading-relaxed rounded border border-white/10 bg-[#e8dcc0] text-[#2a2016] shadow-inner"
         >
           ${m.briefing.map((para) => html`<p>${para}</p>`)}
         </div>
         <div>
-          <h3 class="mb-2 text-sm tracking-widest uppercase text-amber-400">
+          <h3 class="mb-2 text-sm tracking-widest uppercase text-emerald-400">
             Objectifs
           </h3>
           <ul class="space-y-1">
@@ -416,13 +415,13 @@ export class StoryModeModal extends LitElement {
                   <span>🎯</span><span>${objectiveLabel(o)}</span>
                 </li>`,
             )}
-            <li class="flex gap-2 text-amber-200/70">
+            <li class="flex gap-2 text-zinc-400/70">
               <span>☠️</span><span>Échec si votre nation est anéantie</span>
             </li>
           </ul>
         </div>
         <div>
-          <h3 class="mb-2 text-sm tracking-widest uppercase text-amber-400">
+          <h3 class="mb-2 text-sm tracking-widest uppercase text-emerald-400">
             Forces en présence
           </h3>
           <div class="grid gap-2 sm:grid-cols-2">
@@ -438,13 +437,13 @@ export class StoryModeModal extends LitElement {
             )}
           </div>
         </div>
-        <p class="text-xs text-amber-300/60">
+        <p class="text-xs text-zinc-300/60">
           Armes stratégiques (bombes atomiques, silos, SAM) indisponibles à
           cette époque. Votre nation apparaît automatiquement à sa position
           historique.
         </p>
         <div>
-          <h3 class="mb-2 text-sm tracking-widest uppercase text-amber-400">
+          <h3 class="mb-2 text-sm tracking-widest uppercase text-emerald-400">
             Difficulté
           </h3>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -453,8 +452,8 @@ export class StoryModeModal extends LitElement {
               return html`<button
                 class="p-2 text-left rounded border ${
                   chosen
-                    ? "border-amber-400 bg-amber-800/50"
-                    : "border-amber-900 bg-black/30 hover:bg-amber-900/40"
+                    ? "border-emerald-400 bg-emerald-500/15"
+                    : "border-white/10 bg-black/30 hover:bg-white/5"
                 }"
                 @click=${() => (this.difficulty = d.difficulty)}
               >
@@ -462,13 +461,13 @@ export class StoryModeModal extends LitElement {
                   ${d.label}
                   ${
                     d.difficulty === m.difficulty
-                      ? html`<span class="text-xs text-amber-300/70"
+                      ? html`<span class="text-xs text-zinc-300/70"
                           >(conseillé)</span
                         >`
                       : nothing
                   }
                 </div>
-                <div class="text-xs text-amber-200/70">${d.hint}</div>
+                <div class="text-xs text-zinc-400/70">${d.hint}</div>
                 <div class="text-xs text-yellow-300">
                   ${Math.round(m.xp * d.xp)} XP
                 </div>
@@ -477,7 +476,7 @@ export class StoryModeModal extends LitElement {
           </div>
         </div>
         <button
-          class="w-full py-4 text-xl font-bold tracking-widest uppercase rounded-lg bg-red-800 hover:bg-red-700 shadow-lg"
+          class="w-full py-4 text-xl font-bold tracking-widest uppercase rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950"
           @click=${() => this.launch(m)}
         >
           ▶ Lancer la mission
@@ -491,7 +490,7 @@ export class StoryModeModal extends LitElement {
         ${
           this.progress.missions[m.id]
             ? html`<button
-                class="block mx-auto text-xs underline text-amber-300/60 hover:text-amber-200"
+                class="block mx-auto text-xs underline text-zinc-300/60 hover:text-zinc-400"
                 @click=${() => {
                   if (
                     confirm(
@@ -523,13 +522,13 @@ export class StoryModeModal extends LitElement {
       <div class="max-w-3xl p-4 mx-auto space-y-6 sm:p-6">
         <div class="flex items-center gap-4">
           <div
-            class="flex items-center justify-center w-20 h-20 text-5xl rounded-full bg-amber-900/50 border-2 border-amber-600"
+            class="flex items-center justify-center w-20 h-20 text-5xl rounded-full bg-white/5 border-2 border-emerald-400"
           >
             ${c.portrait}
           </div>
           <div>
             <div class="text-2xl font-bold">${c.name}</div>
-            <div class="text-amber-300">
+            <div class="text-zinc-300">
               ${rank.current.insignia} ${rank.current.name} ·
               ${BRANCHES[c.branch].icon} ${BRANCHES[c.branch].label}
             </div>
@@ -538,7 +537,7 @@ export class StoryModeModal extends LitElement {
         <div>
           <div class="flex justify-between text-sm">
             <span>${p.xp} XP</span>
-            <span class="text-amber-300/70"
+            <span class="text-zinc-300/70"
               >${
                 rank.next
                   ? `Prochain grade : ${rank.next.name} (${rank.next.xp} XP)`
@@ -548,7 +547,7 @@ export class StoryModeModal extends LitElement {
           </div>
           <div class="h-3 mt-1 overflow-hidden rounded-full bg-black/50">
             <div
-              class="h-full bg-gradient-to-r from-amber-600 to-yellow-300"
+              class="h-full bg-gradient-to-r from-zinc-800 to-yellow-300"
               style="width: ${Math.round(rank.progress * 100)}%"
             ></div>
           </div>
@@ -562,12 +561,12 @@ export class StoryModeModal extends LitElement {
             ([k, v]) =>
               html`<div class="p-3 rounded bg-black/30">
                 <div class="text-2xl font-bold">${v}</div>
-                <div class="text-xs uppercase text-amber-300/70">${k}</div>
+                <div class="text-xs uppercase text-zinc-300/70">${k}</div>
               </div>`,
           )}
         </div>
         <div>
-          <h3 class="mb-2 text-sm tracking-widest uppercase text-amber-400">
+          <h3 class="mb-2 text-sm tracking-widest uppercase text-emerald-400">
             Décorations
           </h3>
           <div class="grid gap-2 sm:grid-cols-2">
@@ -575,13 +574,13 @@ export class StoryModeModal extends LitElement {
               const has = p.medals.includes(md.id);
               return html`<div
                 class="flex items-center gap-3 p-2 rounded ${
-                  has ? "bg-amber-900/40" : "bg-black/20 opacity-40"
+                  has ? "bg-white/5" : "bg-black/20 opacity-40"
                 }"
               >
                 <span class="text-2xl">${has ? md.icon : "❔"}</span>
                 <div>
                   <div class="text-sm font-bold">${md.name}</div>
-                  <div class="text-xs text-amber-300/70">${md.mission}</div>
+                  <div class="text-xs text-zinc-300/70">${md.mission}</div>
                 </div>
               </div>`;
             })}
