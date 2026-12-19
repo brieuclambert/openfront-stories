@@ -23,7 +23,8 @@ COPY vite.config.ts ./
 COPY index.html ./
 COPY client-api.json ./
 COPY resources ./resources
-COPY proprietary ./proprietary
+# proprietary/ (OpenFront's all-rights-reserved art, music and font) stays out
+# of the image: resources/ carries Overfront's own replacements.
 COPY src ./src
 COPY packages ./packages
 # build-prod runs scripts/buildAssetHashes.ts after vite, to emit

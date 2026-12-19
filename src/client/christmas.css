@@ -214,8 +214,8 @@
       #ffffff 26px,
       #ffffff 34px
     );
-    -webkit-mask-image: url("../../proprietary/images/OpenFrontLogo.svg");
-    mask-image: url("../../proprietary/images/OpenFrontLogo.svg");
+    -webkit-mask-image: url("../../resources/images/OpenFrontLogo.svg");
+    mask-image: url("../../resources/images/OpenFrontLogo.svg");
     -webkit-mask-size: contain;
     mask-size: contain;
     -webkit-mask-repeat: no-repeat;

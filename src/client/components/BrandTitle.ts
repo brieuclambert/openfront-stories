@@ -1,8 +1,8 @@
 import { html, type TemplateResult } from "lit";
 
 /** The fork's name, shown where the OpenFront logo used to be. */
-export const BRAND_NAME = "Fronts d'Histoire";
-export const BRAND_SUBTITLE = "un mod d'OpenFront";
+export const BRAND_NAME = "Overfront";
+export const BRAND_SUBTITLE = "à deux contre tous";
 
 /**
  * Text title for the nav bars and the phone's top bar (styled in

@@ -1010,7 +1010,7 @@ export class GameModeSelector extends LitElement {
             </button>
           </div>
         </div>
-        <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           ${CAMPAIGNS.map((c) => this.renderCampaignChip(p, c, disabled))}
         </div>
       </article>

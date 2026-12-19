@@ -104,27 +104,50 @@ export class Footer extends LitElement {
               class="hover:text-white transition-colors"
             ></a>
           </div>
-          <!-- AGPL-3.0 attribution: this fork is a modified OpenFront, and its
-               own source is offered alongside. -->
+          <!-- Credits and licence notices (LICENSING.md): Overfront is a
+               modified OpenFront, so the AGPL-3.0 requires offering its own
+               source, the licence's Section 7 terms require keeping
+               "© OpenFront and Contributors" visible and not implying
+               endorsement, and the CC BY-SA 4.0 assets need attribution. -->
           <div
             data-fork-attribution
-            class="text-xs mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 text-center"
+            class="text-[11px] mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 text-center opacity-80"
           >
-            <span>Fronts d'Histoire, mod non officiel basé sur</span>
+            <span
+              >Overfront est un jeu non officiel, non affilié à OpenFront et non
+              approuvé par ses auteurs. Basé sur</span
+            >
             <a
               href="https://github.com/openfrontio/OpenFrontIO"
               target="_blank"
               rel="noopener noreferrer"
               class="underline hover:text-white transition-colors"
-              >OpenFront.io (AGPL-3.0)</a
+              >OpenFront.io</a
             >
+            <span>© OpenFront and Contributors.</span>
             <span aria-hidden="true">·</span>
+            <span>Code sous</span>
             <a
+              href="https://www.gnu.org/licenses/agpl-3.0.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline hover:text-white transition-colors"
+              >AGPL-3.0</a
+            >
+            <span>(</span
+            ><a
               href="https://github.com/brieuclambert/openfront-stories"
               target="_blank"
               rel="noopener noreferrer"
               class="underline hover:text-white transition-colors"
-              >Code source du mod</a
+              >code source d'Overfront</a
+            ><span>), ressources sous</span>
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline hover:text-white transition-colors"
+              >CC BY-SA 4.0</a
             >
           </div>
         </div>
