@@ -10,10 +10,14 @@
  *   GET  /auth/discord/login     -> Discord's consent page
  *   GET  /auth/discord/callback  -> back here; redirects to /?discord=<code>
  *   POST /auth/discord/session   {code} -> the signed-in player, once
+ *   GET|PUT /auth/discord/progress -> the player's story progress, kept in
+ *     DATA_DIR (a Railway volume) so it follows them across devices
  */
 
 import crypto from "crypto";
 import type express from "express";
+import fs from "fs/promises";
+import path from "path";
 import { logger } from "./Logger";
 import { ServerEnv } from "./ServerEnv";
 
@@ -22,6 +26,8 @@ const log = logger.child({ comp: "discord" });
 const STATE_COOKIE = "discord_oauth_state";
 // How long the one-time code handed to the page stays redeemable.
 const CODE_TTL_MS = 2 * 60 * 1000;
+// A campaign's progress is a few kilobytes.
+const MAX_PROGRESS_BYTES = 64 * 1024;
 
 export interface DiscordSession {
   persistentId: string;
@@ -65,6 +71,30 @@ function redirectUri(req: express.Request): string {
     ServerEnv.discordRedirectUri() ??
     `${isLocal(req) ? "http" : "https"}://${req.get("host")}/auth/discord/callback`
   );
+}
+
+/**
+ * The Discord account a progress request is for, once its play identity is
+ * checked: only the player signed in as that account holds it.
+ */
+function progressOwner(req: express.Request): string | null {
+  const secret = ServerEnv.discordClientSecret();
+  const discordId = req.get("x-discord-id") ?? "";
+  const auth = req.get("authorization") ?? "";
+  if (secret === undefined || !/^\d{5,25}$/.test(discordId)) return null;
+  const expected = discordPersistentId(discordId, secret);
+  const given = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (
+    given.length !== expected.length ||
+    !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+  ) {
+    return null;
+  }
+  return discordId;
+}
+
+function progressFile(discordId: string): string {
+  return path.join(ServerEnv.dataDir(), "story", `${discordId}.json`);
 }
 
 function sweep() {
@@ -171,5 +201,53 @@ export function registerDiscordAuth(app: express.Express): void {
     }
     pending.delete(code as string);
     res.json(p.session);
+  });
+
+  app.get("/auth/discord/progress", async (req, res) => {
+    const owner = progressOwner(req);
+    if (owner === null) {
+      res.status(401).json({ error: "not signed in" });
+      return;
+    }
+    try {
+      res.type("json").send(await fs.readFile(progressFile(owner), "utf8"));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+        res.status(404).json({ error: "no progress yet" });
+      } else {
+        log.warn(`Story progress read failed: ${String(e)}`);
+        res.status(500).json({ error: "read failed" });
+      }
+    }
+  });
+
+  app.put("/auth/discord/progress", async (req, res) => {
+    const owner = progressOwner(req);
+    if (owner === null) {
+      res.status(401).json({ error: "not signed in" });
+      return;
+    }
+    const body: unknown = req.body;
+    const json = JSON.stringify(body);
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      json.length > MAX_PROGRESS_BYTES
+    ) {
+      res.status(400).json({ error: "bad progress" });
+      return;
+    }
+    try {
+      const file = progressFile(owner);
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      // Written whole then renamed, so a crash never leaves half a file.
+      await fs.writeFile(`${file}.tmp`, json);
+      await fs.rename(`${file}.tmp`, file);
+      res.status(204).end();
+    } catch (e) {
+      log.warn(`Story progress write failed: ${String(e)}`);
+      res.status(500).json({ error: "write failed" });
+    }
   });
 }

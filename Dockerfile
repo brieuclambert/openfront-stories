@@ -107,6 +107,12 @@ RUN <<'EOF' tee /usr/local/bin/start.sh
 # Generate the create-game nginx upstream from NUM_WORKERS before nginx starts.
 /usr/local/bin/generate-nginx-upstream.sh
 
+# Player data (story progress) lives on a mounted volume, owned by root when
+# mounted: hand it to the node user the server runs as.
+if [ -n "$DATA_DIR" ]; then
+    mkdir -p "$DATA_DIR" && chown -R node:node "$DATA_DIR"
+fi
+
 if [ "$DOMAIN" = openfront.dev ] && [ "$SUBDOMAIN" != main ]; then
     exec timeout 25h /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
 else

@@ -1,9 +1,11 @@
 /**
- * The story-mode character and their progress, kept in localStorage.
+ * The story-mode character and their progress, kept in localStorage and,
+ * for a Discord-signed-in player, mirrored on the server (ProgressSync.ts).
  */
 
 import { Difficulty } from "@openfront/engine-api/game/GameTypes";
 import { CAMPAIGNS, findMission, type StoryMission } from "./Campaigns";
+import { markSynced, pullProgress, pushProgress } from "./ProgressSync";
 
 const KEY = "openfront.story.progress.v1";
 const ACTIVE_KEY = "openfront.story.activeMission";
@@ -140,11 +142,73 @@ export function loadProgress(): StoryProgress {
 }
 
 export function saveProgress(p: StoryProgress): void {
+  const json = JSON.stringify(p);
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    localStorage.setItem(KEY, json);
   } catch {
-    // Storage full or disabled: progress just isn't kept.
+    // Storage full or disabled: progress just isn't kept here.
   }
+  pushProgress(json);
+}
+
+/**
+ * Two copies of the progress (this device's and the server's) merged: every
+ * mission won on either, the better record of each, the most XP and medals.
+ */
+export function mergeProgress(a: StoryProgress, b: StoryProgress): StoryProgress {
+  const missions: Record<string, MissionRecord> = { ...a.missions };
+  for (const [id, r] of Object.entries(b.missions)) {
+    const mine = missions[id];
+    missions[id] =
+      mine === undefined
+        ? r
+        : {
+            completedAt: Math.min(mine.completedAt, r.completedAt),
+            bestSeconds: Math.min(mine.bestSeconds, r.bestSeconds),
+            attempts: Math.max(mine.attempts, r.attempts),
+            ...((mine.bestDifficulty ?? r.bestDifficulty) !== undefined
+              ? {
+                  bestDifficulty:
+                    difficultyIndex(mine.bestDifficulty ?? Difficulty.Easy) >=
+                    difficultyIndex(r.bestDifficulty ?? Difficulty.Easy)
+                      ? (mine.bestDifficulty ?? r.bestDifficulty)
+                      : (r.bestDifficulty ?? mine.bestDifficulty),
+                }
+              : {}),
+          };
+  }
+  const attempts: Record<string, number> = { ...a.attempts };
+  for (const [id, n] of Object.entries(b.attempts)) {
+    attempts[id] = Math.max(attempts[id] ?? 0, n);
+  }
+  return {
+    character: a.xp >= b.xp ? (a.character ?? b.character) : (b.character ?? a.character),
+    xp: Math.max(a.xp, b.xp),
+    missions,
+    attempts,
+    medals: [...new Set([...a.medals, ...b.medals])],
+    victories: Math.max(a.victories, b.victories),
+    defeats: Math.max(a.defeats, b.defeats),
+  };
+}
+
+/**
+ * Brings this device's progress and the server's together (signed in only).
+ * True when this device's copy changed.
+ */
+export async function syncProgress(): Promise<boolean> {
+  const remote = await pullProgress();
+  if (remote === undefined) return false;
+  const local = loadProgress();
+  const merged =
+    remote !== null && typeof remote === "object"
+      ? mergeProgress(local, { ...empty(), ...(remote as Partial<StoryProgress>) })
+      : local;
+  const changed = JSON.stringify(merged) !== JSON.stringify(local);
+  markSynced();
+  // Saving also sends the merged copy back to the server.
+  if (changed || remote === null) saveProgress(merged);
+  return changed;
 }
 
 export function resetProgress(): void {

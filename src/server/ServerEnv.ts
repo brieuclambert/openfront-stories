@@ -85,6 +85,13 @@ export class ServerEnv {
     if (!v) return undefined;
     return v;
   }
+  // Where the server keeps player data (Discord players' story progress):
+  // a mounted volume in production, ./data otherwise.
+  static dataDir(): string {
+    const v = process.env.DATA_DIR;
+    if (!v) return "data";
+    return v;
+  }
   // Discord sign-in on this server (DiscordAuth.ts). Unset turns it off.
   static discordClientId(): string | undefined {
     const v = process.env.DISCORD_CLIENT_ID;

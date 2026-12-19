@@ -4,11 +4,13 @@
  * Signing in stores the persistentID the server derived from the Discord
  * account as this browser's play identity, and the Discord name as the
  * username, so the same account is the same player on every device. Signing
- * out goes back to a fresh anonymous identity.
+ * out goes back to a fresh anonymous identity. A signed-in player's story
+ * progress is merged with the server's copy on every load.
  */
 
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { resetProgress, syncProgress } from "../story/StoryProgress";
 
 const SESSION_KEY = "discord_session";
 // Auth.ts's and UsernameInput.ts's own keys.
@@ -61,12 +63,31 @@ async function consumeRedirect(): Promise<string | null> {
         avatarUrl: s.avatarUrl,
       }),
     );
+    // The campaign picks up where this account left it on another device.
+    await syncProgress();
     // The username field and the play identity read storage at load.
     window.location.reload();
     return null;
   } catch {
     return "La connexion Discord a échoué.";
   }
+}
+
+// Once per page, however many sign-in buttons the page has.
+let redirectHandled: Promise<string | null> | null = null;
+let progressSynced = false;
+
+function onLoad(): Promise<string | null> {
+  redirectHandled ??= consumeRedirect();
+  if (!progressSynced && discordSession() !== null) {
+    progressSynced = true;
+    void syncProgress().then((changed) => {
+      if (changed) {
+        document.dispatchEvent(new CustomEvent("story-progress-synced"));
+      }
+    });
+  }
+  return redirectHandled;
 }
 
 @customElement("discord-sign-in")
@@ -80,13 +101,16 @@ export class DiscordSignIn extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    void consumeRedirect().then((err) => (this.error = err));
+    void onLoad().then((err) => (this.error = err));
   }
 
   private signOut() {
     localStorage.removeItem(SESSION_KEY);
     // A fresh anonymous identity (Auth.ts makes one when none is stored).
     localStorage.removeItem(PERSISTENT_ID_KEY);
+    // The campaign is kept on the account: another account signing in here
+    // must not inherit it.
+    resetProgress();
     window.location.reload();
   }
 
