@@ -34,8 +34,8 @@ export function storyGameConfig(
     playerTeams: 2,
     difficulty,
     // Militias hold the land the story's nations don't, more of them the
-    // harder the mission.
-    bots: STORY_MILITIAS[difficulty],
+    // harder the mission (fewer on a small theatre).
+    bots: Math.round(STORY_MILITIAS[difficulty] * (mission.militias ?? 1)),
     nations: "default",
     infiniteGold: false,
     donateGold: true,

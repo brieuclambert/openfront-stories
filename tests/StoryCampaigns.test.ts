@@ -22,7 +22,7 @@ describe("Story campaigns", () => {
     expect(CAMPAIGNS[0].missions.length).toBeGreaterThan(0);
   });
 
-  for (const campaign of CAMPAIGNS.filter((c) => c.id === "squad")) {
+  for (const campaign of CAMPAIGNS) {
     for (const m of campaign.missions) {
       test(`${m.id}: its nations and targets are on the map`, () => {
         const names = manifestNations(m.map);
