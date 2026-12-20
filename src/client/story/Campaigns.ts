@@ -576,6 +576,7 @@ const squad: StoryCampaign = {
       briefing: [
         "Le pays s'est soulevé contre Paris. Six armées marchent sur la capitale à la fois : du Nord, de l'Est, du Rhin, de l'Ouest, du Sud-Ouest et des Alpes.",
         "Vous êtes deux à commander. Il y a trop de fronts pour un seul : parlez-vous, décidez qui tient quoi, qui construit et qui envoie des renforts.",
+        "Vous n'êtes pas seuls : des résistants loyalistes tiennent la Picardie, la Champagne, le Centre et la Bourgogne. Ils couvrent vos flancs, suivent vos offensives et vous envoient des renforts quand la capitale est attaquée.",
         "Tenez quinze minutes sans perdre la capitale. Le temps joue pour vous : chaque minute de résistance use l'ennemi.",
       ],
       debrief:
@@ -589,6 +590,10 @@ const squad: StoryCampaign = {
       humanTeam: "Blue",
       sides: SQUAD_SIDES,
       nations: [
+        { name: "Picardy", displayName: "Résistance picarde", team: "Blue" },
+        { name: "Champagne-Ardenne", displayName: "Résistance champenoise", team: "Blue" },
+        { name: "Centre-Val de Loire", displayName: "Maquis du Centre", team: "Blue" },
+        { name: "Burgundy", displayName: "Maquis de Bourgogne", team: "Blue" },
         { name: "Nord-Pas-de-Calais", displayName: "Armée du Nord", team: "Red" },
         { name: "Lorraine", displayName: "Armée de Lorraine", team: "Red" },
         { name: "Alsace", displayName: "Armée du Rhin", team: "Red" },
@@ -600,7 +605,7 @@ const squad: StoryCampaign = {
       difficulty: Difficulty.Medium,
       objectives: [
         { kind: "survive", minutes: 15 },
-        { kind: "territory", percent: 8 },
+        { kind: "territory", percent: 20 },
       ],
       xp: 200,
       medal: { id: "squad-hold", name: "Insigne de la Ligne", icon: "🛡️" },
