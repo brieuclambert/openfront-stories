@@ -225,7 +225,7 @@ const ww2: StoryCampaign = {
         { name: "Centre-Val de Loire", displayName: "Loire (Wehrmacht)", team: "Red" },
       ],
       militias: 0.5,
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         {
           kind: "eliminate",
@@ -268,7 +268,7 @@ const ww2: StoryCampaign = {
         { name: "Hamburg", displayName: "Hambourg", team: "Red" },
       ],
       militias: 0.5,
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         { kind: "eliminate", targets: ["Berlin (Reich)", "Réduit alpin"] },
       ],
@@ -368,7 +368,7 @@ const korea: StoryCampaign = {
         { name: "South Hwanghae", displayName: "Hwanghae (APC)", team: "Red" },
         { name: "Kangwon", displayName: "Kangwon (APC)", team: "Red" },
       ],
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         { kind: "eliminate", targets: ["Séoul (APC)", "Gyeonggi (APC)", "Kaesong"] },
       ],
@@ -408,7 +408,7 @@ const korea: StoryCampaign = {
         { name: "South Pyongan", displayName: "38e Armée chinoise", team: "Red" },
         { name: "Kangwon", displayName: "Kangwon (APC)", team: "Red" },
       ],
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [{ kind: "survive", minutes: 14 }],
       xp: 650,
       medal: { id: "chosin", name: "Les « Chosin Few »", icon: "❄️" },
@@ -504,7 +504,7 @@ const vietnam: StoryCampaign = {
         { name: "Pakse", displayName: "Viet Cong (plateaux)", team: "Red" },
         { name: "Phnom Penh", displayName: "Sanctuaires (Cambodge)", team: "Red" },
       ],
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         { kind: "survive", minutes: 8 },
         { kind: "eliminate", targets: ["Viet Cong du Delta"] },
@@ -545,7 +545,7 @@ const vietnam: StoryCampaign = {
         { name: "Pakse", displayName: "Viet Cong (plateaux)", team: "Red" },
         { name: "Phnom Penh", displayName: "Sanctuaires (Cambodge)", team: "Red" },
       ],
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         { kind: "eliminate", targets: ["Vinh (APV)", "Piste Hô Chi Minh"] },
       ],
@@ -673,7 +673,7 @@ const squad: StoryCampaign = {
         { name: "Tyrol", team: "Red" },
       ],
       militias: 0.5,
-      difficulty: Difficulty.Hard,
+      difficulty: Difficulty.Medium,
       objectives: [
         { kind: "survive", minutes: 20 },
       ],

@@ -607,27 +607,39 @@ export class NationAttackBehavior extends AiAttackBehavior {
       );
     };
 
-    // Return strategies in order based on difficulty
+    // Strategies in order based on difficulty
     // Easy nations get the dumbest order, impossible nations get the smartest order
     // Medium and up retaliate in attackBestTarget, ahead of the ratio checks
-    switch (difficulty) {
-      case Difficulty.Easy:
-        // So dumb, they cant even find islanders
-        // prettier-ignore
-        return [nuked, bots, retaliate, assist, betray, hated, weakest];
-      case Difficulty.Medium:
-        // prettier-ignore
-        return [bots, nuked, assist, betray, hated, afk, traitor, crown, weakest, island, donate];
-      case Difficulty.Hard:
-        // Strong veryWeak and juicy strats after the distracting hated strat, to make the nations weaker than impossible
-        // prettier-ignore
-        return [bots, assist, betray, nuked, traitor, afk, hated, veryWeak, rich, juicy, victim, crown, weakest, island, donate];
-      case Difficulty.Impossible:
-        // prettier-ignore
-        return [bots, veryWeak, betray, assist, victim, crown, traitor, rich, juicy, afk, nuked, hated, weakest, island, donate];
-      default:
-        assertNever(difficulty);
+    const ordered = ((): Array<() => boolean> => {
+      switch (difficulty) {
+        case Difficulty.Easy:
+          // So dumb, they cant even find islanders
+          // prettier-ignore
+          return [nuked, bots, retaliate, assist, betray, hated, weakest];
+        case Difficulty.Medium:
+          // prettier-ignore
+          return [bots, nuked, assist, betray, hated, afk, traitor, crown, weakest, island, donate];
+        case Difficulty.Hard:
+          // Strong veryWeak and juicy strats after the distracting hated strat, to make the nations weaker than impossible
+          // prettier-ignore
+          return [bots, assist, betray, nuked, traitor, afk, hated, veryWeak, rich, juicy, victim, crown, weakest, island, donate];
+        case Difficulty.Impossible:
+          // prettier-ignore
+          return [bots, veryWeak, betray, assist, victim, crown, traitor, rich, juicy, afk, nuked, hated, weakest, island, donate];
+        default:
+          assertNever(difficulty);
+      }
+    })();
+
+    // Story mode: the humans' teammates back them up before anything else
+    if (this.game.config().gameConfig().story !== undefined) {
+      return [
+        () => this.followHumanTeammates(),
+        () => this.reinforceHumanTeammates(),
+        ...ordered,
+      ];
     }
+    return ordered;
   }
 
   private hasNeighboringBotWithStructures(): boolean {
@@ -934,6 +946,70 @@ export class NationAttackBehavior extends AiAttackBehavior {
       default:
         assertNever(difficulty);
     }
+  }
+
+  /**
+   * Story mode: joins the human teammates' fights, against whoever they
+   * attack or mark as a target and whoever attacks them, when we can reach
+   * them. Teammates aren't formal allies, so assistAllies never fires there.
+   */
+  private followHumanTeammates(): boolean {
+    const targets = new Set<Player>();
+    for (const human of this.humanTeammates()) {
+      for (const t of human.targets()) targets.add(t);
+      for (const a of human.outgoingAttacks()) {
+        const t = a.target();
+        if (t.isPlayer()) targets.add(t);
+      }
+      for (const a of human.incomingAttacks()) targets.add(a.attacker());
+    }
+    const busy = new Set(this.player.outgoingAttacks().map((a) => a.target()));
+    for (const target of targets) {
+      if (
+        !target.isAlive() ||
+        target === this.player ||
+        this.player.isFriendly(target) ||
+        busy.has(target)
+      ) {
+        continue;
+      }
+      if (!this.player.sharesBorderWith(target) && !this.canReach(target)) {
+        continue;
+      }
+      if (this.sendAttack(target, true)) return true;
+    }
+    return false;
+  }
+
+  /** Story mode: sends a third of our spare troops to a human teammate under attack. */
+  private reinforceHumanTeammates(): boolean {
+    if (this.game.config().donateTroops() === false) return false;
+    const besieged = this.humanTeammates()
+      .filter((h) => h.incomingAttacks().length > 0)
+      .filter((h) => this.player.canDonateTroops(h))
+      .sort((a, b) => a.troops() - b.troops());
+    if (besieged.length === 0) return false;
+    const maxTroops = this.game.config().maxTroops(this.player);
+    const spare = this.homeTroops() - maxTroops * this.reserveRatio;
+    const troops = Math.floor(spare / 3);
+    if (troops < 1) return false;
+    this.send(
+      new DonateTroopsExecution(this.player, besieged[0].id(), troops),
+      troops,
+    );
+    return true;
+  }
+
+  private humanTeammates(): Player[] {
+    return this.game
+      .players()
+      .filter(
+        (p) =>
+          p !== this.player &&
+          p.type() === PlayerType.Human &&
+          p.isAlive() &&
+          this.player.isOnSameTeam(p),
+      );
   }
 
   private assistAllies(): boolean {
