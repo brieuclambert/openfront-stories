@@ -124,4 +124,27 @@ describe("Story mode", () => {
     // The Reich holds no land, so it is out: the humans' side has won.
     expect(win.isActive()).toBe(false);
   });
+
+  test("the enemy doesn't win by land, only by wiping the humans out", async () => {
+    const game = await setup(
+      "plains",
+      { gameMode: GameMode.Team, playerTeams: 2, story },
+      [playerInfo("hero", PlayerType.Human)],
+      undefined,
+      undefined,
+      true,
+      [nation("Reich")],
+    );
+    game.player("hero").conquer(game.ref(5, 5));
+    const reich = game.player("Reich");
+    game.forEachTile((t) => {
+      if (game.isLand(t) && game.owner(t) !== game.player("hero")) {
+        reich.conquer(t);
+      }
+    });
+    const win = new WinCheckExecution();
+    win.init(game, 0);
+    win.tick(10);
+    expect(win.isActive()).toBe(true);
+  });
 });

@@ -233,6 +233,9 @@ export class WinCheckExecution implements Execution {
     const max = sorted[0];
     if (this.hasWon(max[1])) {
       if (max[0] === ColoredTeams.Bot) return;
+      // Story mode: only the humans' side wins by land; the enemy has to
+      // wipe them out (a survival mission is about holding on, not land).
+      if (story !== undefined && max[0] !== story.humanTeam) return;
       this.mg.setWinner(max[0], this.mg.stats().stats());
       console.log(`${max[0]} has won the game`);
       this.active = false;

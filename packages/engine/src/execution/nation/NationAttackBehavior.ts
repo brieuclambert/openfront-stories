@@ -237,6 +237,15 @@ export class NationAttackBehavior extends AiAttackBehavior {
       (o) => this.player?.isFriendly(o) === false,
     );
 
+    // Story mode: back the human teammates up before growing into free land,
+    // or the free land left at our border keeps us busy the whole game
+    if (
+      this.game.config().gameConfig().story !== undefined &&
+      (this.followHumanTeammates() || this.reinforceHumanTeammates())
+    ) {
+      return;
+    }
+
     // Attack TerraNullius but not nuked territory (direct border or across a river)
     const hasNonNukedTerraNullius =
       borderHasNonNukedTerraNullius ||
@@ -630,15 +639,6 @@ export class NationAttackBehavior extends AiAttackBehavior {
           assertNever(difficulty);
       }
     })();
-
-    // Story mode: the humans' teammates back them up before anything else
-    if (this.game.config().gameConfig().story !== undefined) {
-      return [
-        () => this.followHumanTeammates(),
-        () => this.reinforceHumanTeammates(),
-        ...ordered,
-      ];
-    }
     return ordered;
   }
 
