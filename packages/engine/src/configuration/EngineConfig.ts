@@ -14,6 +14,7 @@ import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
 import { exp, log, pow2 } from "@openfront/engine-lib/DetMath";
+import { nationDifficulty, storyTeamOf } from "@openfront/engine-lib/game/Story";
 import {
   assertNever,
   sigmoid,
@@ -656,7 +657,13 @@ export class EngineConfig extends Config {
       return 10_000;
     }
     if (playerInfo.playerType === PlayerType.Nation) {
-      switch (this._gameConfig.difficulty) {
+      const story = this._gameConfig.story;
+      const difficulty = nationDifficulty(
+        this._gameConfig.difficulty,
+        story,
+        story === undefined ? null : storyTeamOf(story, playerInfo.name),
+      );
+      switch (difficulty) {
         case Difficulty.Easy:
           return 12_500;
         case Difficulty.Medium:
@@ -666,7 +673,7 @@ export class EngineConfig extends Config {
         case Difficulty.Impossible:
           return 31_250;
         default:
-          assertNever(this._gameConfig.difficulty);
+          assertNever(difficulty);
       }
     }
     // The onboarding tutorial's player starts about half full, where troops

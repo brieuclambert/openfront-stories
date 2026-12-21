@@ -10,6 +10,7 @@ import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { GameConfig } from "@openfront/engine-api/Schemas";
 import { pow } from "../DetMath";
 import { DoomsdayClockSpeed } from "../game/DoomsdayClock";
+import { nationDifficulty } from "../game/Story";
 import { assertNever } from "../Util";
 
 export interface NukeMagnitude {
@@ -332,6 +333,15 @@ export class Config {
     return 200;
   }
 
+  /** The difficulty a nation's troops follow (story allies play one up). */
+  protected nationDifficulty(player: PlayerLike): Difficulty {
+    return nationDifficulty(
+      this._gameConfig.difficulty,
+      this._gameConfig.story,
+      player.team(),
+    );
+  }
+
   maxTroops(player: PlayerLike): number {
     return this.troopCap(player, true);
   }
@@ -368,7 +378,8 @@ export class Config {
       return maxTroops;
     }
 
-    switch (this._gameConfig.difficulty) {
+    const difficulty = this.nationDifficulty(player);
+    switch (difficulty) {
       case Difficulty.Easy:
         return maxTroops * 0.5;
       case Difficulty.Medium:
@@ -378,7 +389,7 @@ export class Config {
       case Difficulty.Impossible:
         return maxTroops * 1.25;
       default:
-        assertNever(this._gameConfig.difficulty);
+        assertNever(difficulty);
     }
   }
 
@@ -395,7 +406,8 @@ export class Config {
     }
 
     if (player.type() === PlayerType.Nation) {
-      switch (this._gameConfig.difficulty) {
+      const difficulty = this.nationDifficulty(player);
+      switch (difficulty) {
         case Difficulty.Easy:
           toAdd *= 0.9;
           break;
@@ -409,7 +421,7 @@ export class Config {
           toAdd *= 1.05;
           break;
         default:
-          assertNever(this._gameConfig.difficulty);
+          assertNever(difficulty);
       }
     }
 

@@ -3,6 +3,7 @@ import {
   Gold,
   PlayerID,
   PlayerType,
+  Team,
   TerraNullius,
   UnitType,
 } from "./GameTypes";
@@ -27,6 +28,7 @@ export interface PlayerLike {
   troops(): number;
   gold(): Gold;
   units(type: UnitType): readonly UnitLike[];
+  team(): Team | null;
 }
 
 export interface UnitLike {

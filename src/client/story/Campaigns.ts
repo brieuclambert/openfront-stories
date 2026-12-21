@@ -203,11 +203,11 @@ const ww2: StoryCampaign = {
       location: "Normandie",
       briefing: [
         "Opération Overlord. La plus grande opération amphibie de l'histoire : 5 000 navires, 150 000 hommes. Vous êtes désormais commandant, au sein de l'état-major du SHAEF.",
-        "Le mur de l'Atlantique protège la France occupée. Vous avez pris pied sur les plages de Normandie. Élargissez la tête de pont, battez les 7e et 15e armées allemandes et libérez Paris avant que le Reich ne puisse réagir.",
+        "Le mur de l'Atlantique protège la France occupée. Vous avez pris pied sur les plages de Normandie. Élargissez la tête de pont et battez les 7e et 15e armées allemandes : la route de Paris passe par elles.",
         "À l'Est, l'Armée rouge lance au même moment l'opération Bagration. L'étau se resserre.",
       ],
       debrief:
-        "Paris est libérée le 25 août, Bruxelles le 3 septembre. Les cloches sonnent dans toute l'Europe de l'Ouest. Il reste à franchir le Rhin.",
+        "La poche de Falaise se referme sur les débris de deux armées allemandes. La Normandie est libre, et la route de Paris est ouverte.",
       map: GameMapType.France,
       player: {
         nation: "Basse-Normandie",
@@ -229,11 +229,52 @@ const ww2: StoryCampaign = {
       objectives: [
         {
           kind: "eliminate",
-          targets: ["15e Armée allemande", "7e Armée allemande", "Paris occupé"],
+          targets: ["15e Armée allemande", "7e Armée allemande"],
         },
       ],
       xp: 450,
       medal: { id: "overlord", name: "Croix de guerre (palme)", icon: "⚜️" },
+      disabledUnits: NO_NUKES,
+    },
+    {
+      id: "ww2-paris",
+      title: "Paris se soulève",
+      date: "Août 1944",
+      location: "Île-de-France",
+      briefing: [
+        "19 août 1944. Les policiers parisiens se mettent en grève, les FFI du colonel Rol-Tanguy occupent les mairies, les barricades montent dans les rues. Paris s'est soulevée seule, avant l'arrivée des Alliés.",
+        "Vous commandez les groupes de résistants de la capitale. Les munitions manquent et les divisions allemandes refluent de Normandie vers la ville. Tenez les quartiers libérés.",
+        "Vous n'êtes pas seuls : la 2e DB du général Leclerc fonce depuis la Loire, la 3e Armée de Patton la couvre, et les maquis de Bourgogne harcèlent l'ennemi. Tenez jusqu'à leur arrivée, puis brisez la 5e Armée blindée qui veut reprendre la ville.",
+      ],
+      debrief:
+        "25 août 1944 : les chars de Leclerc entrent dans Paris, von Choltitz signe la reddition. « Paris outragé ! Paris brisé ! Paris martyrisé ! mais Paris libéré ! » Bruxelles tombe le 3 septembre. Il reste à franchir le Rhin.",
+      map: GameMapType.France,
+      player: {
+        nation: "Île-de-France",
+        displayName: "FFI de Paris",
+        spawn: [1284, 714],
+      },
+      humanTeam: "Blue",
+      sides: WW2_SIDES,
+      nations: [
+        { name: "Centre-Val de Loire", displayName: "2e DB (Leclerc)", team: "Blue" },
+        { name: "Pays de la Loire", displayName: "3e Armée US (Patton)", team: "Blue" },
+        { name: "Basse-Normandie", displayName: "1re Armée US", team: "Blue" },
+        { name: "Burgundy", displayName: "Maquis du Morvan", team: "Blue" },
+        { name: "Haute-Normandie", displayName: "5e Armée blindée", team: "Red" },
+        { name: "Picardy", displayName: "Somme (Wehrmacht)", team: "Red" },
+        { name: "Champagne-Ardenne", displayName: "1re Armée allemande", team: "Red" },
+        { name: "Nord-Pas-de-Calais", displayName: "15e Armée (Nord)", team: "Red" },
+        { name: "Lorraine", displayName: "Lorraine (Wehrmacht)", team: "Red" },
+      ],
+      militias: 0.5,
+      difficulty: Difficulty.Medium,
+      objectives: [
+        { kind: "survive", minutes: 10 },
+        { kind: "eliminate", targets: ["5e Armée blindée"] },
+      ],
+      xp: 500,
+      medal: { id: "paris", name: "Croix de la Libération", icon: "🗼" },
       disabledUnits: NO_NUKES,
     },
     {
@@ -517,25 +558,25 @@ const vietnam: StoryCampaign = {
       id: "vietnam-3-easter",
       title: "L'offensive de Pâques",
       date: "Printemps 1972",
-      location: "Zone démilitarisée",
+      location: "An Lộc",
       briefing: [
         "Les troupes américaines rentrent au pays : c'est la « vietnamisation ». Hanoï en profite et lance une offensive conventionnelle massive, avec des chars, à travers la zone démilitarisée.",
         "Général de brigade, vous êtes l'un des derniers conseillers sur place. L'aviation américaine peut encore frapper, mais au sol l'ARVN est seule.",
-        "Brisez l'offensive et frappez les bases de départ de Vinh et de la piste.",
+        "Au nord, la 1re division tient Hué. Vous, vous êtes à An Lộc, à 100 km de Saïgon, face aux divisions qui débouchent du Cambodge. Tenez, puis frappez leurs bases : les sanctuaires et les plateaux du Viet Cong.",
       ],
       debrief:
         "L'offensive est brisée. Mais l'armistice de Paris, en 1973, laisse le Sud seul. Saïgon tombera en 1975. Vous prenez votre retraite avec plus de questions que de réponses. Votre carrière, elle, est terminée… pour l'instant.",
       map: GameMapType.Indochina,
       player: {
-        nation: "Hue",
-        displayName: "1re division ARVN",
-        spawn: [1434, 1069],
+        nation: "Ho Chi Minh City",
+        displayName: "5e division ARVN (An Lộc)",
+        spawn: [1418, 1613],
       },
       humanTeam: "Blue",
       sides: VIETNAM_SIDES,
       nations: [
         { name: "Da Nang", displayName: "Da Nang (ARVN)", team: "Blue" },
-        { name: "Ho Chi Minh City", displayName: "Saïgon (Sud-Vietnam)", team: "Blue" },
+        { name: "Hue", displayName: "Hué (1re division ARVN)", team: "Blue" },
         { name: "Nha Trang", displayName: "Nha Trang (ARVN)", team: "Blue" },
         { name: "Can Tho", displayName: "Delta (ARVN)", team: "Blue" },
         { name: "Vinh", displayName: "Vinh (APV)", team: "Red" },
@@ -547,7 +588,7 @@ const vietnam: StoryCampaign = {
       ],
       difficulty: Difficulty.Medium,
       objectives: [
-        { kind: "eliminate", targets: ["Vinh (APV)", "Piste Hô Chi Minh"] },
+        { kind: "eliminate", targets: ["Sanctuaires (Cambodge)", "Viet Cong (plateaux)"] },
       ],
       xp: 1000,
       medal: { id: "easter", name: "Distinguished Service Medal", icon: "🦅" },

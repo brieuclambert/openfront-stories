@@ -1,5 +1,6 @@
 import {
   Cell,
+  Difficulty,
   GameMode,
   Nation,
   PlayerInfo,
@@ -7,7 +8,11 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import type { Nation as ManifestNation } from "@openfront/engine-api/game/MapFiles";
 import { StoryConfig, StoryConfigSchema } from "@openfront/engine-api/Schemas";
-import { storyTeamOf, storyTeamsList } from "@openfront/engine-lib/game/Story";
+import {
+  nationDifficulty,
+  storyTeamOf,
+  storyTeamsList,
+} from "@openfront/engine-lib/game/Story";
 import { WinCheckExecution } from "@openfront/engine/execution/WinCheckExecution";
 import { storyNations } from "@openfront/engine/game/NationCreation";
 import { playerInfo, setup } from "./util/Setup";
@@ -146,5 +151,31 @@ describe("Story mode", () => {
     win.init(game, 0);
     win.tick(10);
     expect(win.isActive()).toBe(true);
+  });
+
+  test("the humans' allied nations play one level up, the enemy doesn't", async () => {
+    expect(nationDifficulty(Difficulty.Medium, story, "Blue")).toBe(Difficulty.Hard);
+    expect(nationDifficulty(Difficulty.Medium, story, "Red")).toBe(Difficulty.Medium);
+    expect(nationDifficulty(Difficulty.Impossible, story, "Blue")).toBe(Difficulty.Impossible);
+    expect(nationDifficulty(Difficulty.Medium, undefined, "Blue")).toBe(Difficulty.Medium);
+
+    const game = await setup(
+      "plains",
+      { gameMode: GameMode.Team, playerTeams: 2, story, difficulty: Difficulty.Medium },
+      [playerInfo("hero", PlayerType.Human)],
+      undefined,
+      undefined,
+      true,
+      [nation("United Kingdom"), nation("Reich")],
+    );
+    const uk = game.player("United Kingdom");
+    const reich = game.player("Reich");
+    const config = game.config();
+    expect(config.startManpower(uk.info())).toBeGreaterThan(
+      config.startManpower(reich.info()),
+    );
+    uk.conquer(game.ref(5, 5));
+    reich.conquer(game.ref(50, 50));
+    expect(config.maxTroops(uk)).toBeGreaterThan(config.maxTroops(reich));
   });
 });
