@@ -12,8 +12,13 @@ function manifestNations(map: string): Set<string> {
   );
   const manifest = JSON.parse(fs.readFileSync(file, "utf8")) as {
     nations: { name: string }[];
+    additionalNations?: { name: string }[];
   };
-  return new Set(manifest.nations.map((n) => n.name));
+  return new Set(
+    [...manifest.nations, ...(manifest.additionalNations ?? [])].map(
+      (n) => n.name,
+    ),
+  );
 }
 
 describe("Story campaigns", () => {

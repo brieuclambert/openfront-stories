@@ -48,7 +48,12 @@ export function createNationsForGame(
   // story names. One the manifest doesn't have is left out.
   const story = gameStart.config.story;
   if (story !== undefined) {
-    return storyNations(story.nations, manifestNations ?? [], toNation);
+    // The map's additional nations count too: they are its other regions.
+    return storyNations(
+      story.nations,
+      [...(manifestNations ?? []), ...additionalNations],
+      toNation,
+    );
   }
 
   // `?.`: a manifest can leave out `nations` (the plains test map does),

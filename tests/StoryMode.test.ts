@@ -14,7 +14,12 @@ import {
   storyTeamsList,
 } from "@openfront/engine-lib/game/Story";
 import { WinCheckExecution } from "@openfront/engine/execution/WinCheckExecution";
-import { storyNations } from "@openfront/engine/game/NationCreation";
+import {
+  createNationsForGame,
+  storyNations,
+} from "@openfront/engine/game/NationCreation";
+import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
+import type { GameStartInfo } from "@openfront/engine-api/Schemas";
 import { playerInfo, setup } from "./util/Setup";
 
 const story: StoryConfig = {
@@ -177,5 +182,24 @@ describe("Story mode", () => {
     uk.conquer(game.ref(5, 5));
     reich.conquer(game.ref(50, 50));
     expect(config.maxTroops(uk)).toBeGreaterThan(config.maxTroops(reich));
+  });
+
+  test("a story may cast a map's additional nations too", () => {
+    const gameStart = { config: { story } } as unknown as GameStartInfo;
+    const nations = createNationsForGame(
+      gameStart,
+      [{ name: "England", coordinates: [4, 4], flag: "gb-eng" }],
+      [
+        { name: "Germany", coordinates: [3, 3], flag: "de" },
+        { name: "Italy", coordinates: [1, 1], flag: "it" },
+      ],
+      1,
+      new PseudoRandom(1),
+    );
+    expect(nations.map((n) => n.playerInfo.name)).toEqual([
+      "United Kingdom",
+      "Reich",
+      "Italy",
+    ]);
   });
 });
